@@ -1,0 +1,61 @@
+---
+title: "TinyPilot: Browser-Based KVM Over IP for Any Computer"
+description: "TinyPilot turns a Raspberry Pi into a browser-based KVM, giving you full keyboard, mouse, and video control of any computer over your network."
+---
+
+TinyPilot is an open-source KVM-over-IP solution that runs on a Raspberry Pi. It connects to a target computer via USB and HDMI, then streams the target's video output to your browser while forwarding your keyboard and mouse input back — no software installed on the target, no cloud dependency, no network agent required. Anyone on the same network can open a browser and take control.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Video capture" icon="video">
+    Streams HDMI, DVI, or VGA output from the target machine to your browser using uStreamer and MJPEG encoding.
+  </Card>
+  <Card title="Keyboard forwarding" icon="keyboard">
+    Sends keystrokes — including special keys and modifiers — to the target machine over USB HID in real time.
+  </Card>
+  <Card title="Mouse forwarding" icon="computer-mouse">
+    Forwards relative mouse movements and button clicks to the target machine through the same USB connection.
+  </Card>
+  <Card title="Paste text" icon="clipboard">
+    Pastes clipboard text directly into the target machine, bypassing copy-paste restrictions on the remote OS.
+  </Card>
+  <Card title="User management" icon="users">
+    Create and manage user accounts to control who can access and operate your TinyPilot device.
+  </Card>
+  <Card title="API access" icon="code">
+    Control TinyPilot programmatically using its REST and WebSocket API for automation and integration.
+  </Card>
+</CardGroup>
+
+## How it works
+
+TinyPilot is made up of several components that work together:
+
+- **Frontend** — A pure HTML/CSS/JS application that runs in your browser. It renders the video stream, captures keyboard and mouse events, and communicates with the backend over REST and WebSockets. It uses no frontend framework and no build step.
+- **Backend** — A Flask application that handles page requests, REST API calls, and WebSocket connections for keyboard and mouse input. It writes input events to the target machine via the Linux USB Gadget API.
+- **nginx** — A reverse proxy that sits in front of Flask and serves static files. It routes incoming HTTP requests to the correct internal component.
+- **uStreamer** — A third-party video streaming tool that captures video from the HDMI capture device, encodes it to MJPEG, and streams it over an HTTP endpoint. It typically delivers a stream with 100–200 ms latency on a local network.
+- **USB gadget emulation** — TinyPilot uses the Raspberry Pi 4B's USB-C port (which supports USB OTG) to present itself to the target computer as a USB composite device containing both a keyboard and mouse. This allows keyboard and mouse input to flow through a single cable.
+
+## Community vs. Pro
+
+TinyPilot ships in two editions:
+
+- **Community** — The open-source edition covered in this documentation. It includes video capture, keyboard and mouse forwarding, paste text, and basic user management.
+- **Pro** — A paid edition that adds virtual storage (boot from ISO), H.264 streaming, Wi-Fi management, Tailscale integration, user roles, Wake on LAN, and more. Pro software is included with the [TinyPilot Voyager 3](https://tinypilotkvm.com/products/tinypilot-voyager-3) hardware device.
+
+<Note>
+  The install script at `get-tinypilot.sh` installs the Community edition. If you already have Pro installed, running it will warn you before downgrading.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install TinyPilot on your Raspberry Pi and connect to your first remote machine.
+  </Card>
+  <Card title="Hardware requirements" icon="microchip" href="/hardware-requirements">
+    See exactly what hardware you need to build your own TinyPilot device.
+  </Card>
+</CardGroup>

@@ -1,0 +1,51 @@
+---
+title: "Collect debug logs and diagnose issues"
+description: "Collect TinyPilot debug logs from the web dashboard, over SSH, or via the REST API to troubleshoot problems and include them in bug reports."
+---
+
+TinyPilot provides debug log collection to help troubleshoot problems. Logs include system state, service logs, and recent activity. You can retrieve them through the web dashboard, over SSH when the web UI is inaccessible, or programmatically via the REST API.
+
+## Collect logs from the web dashboard
+
+In the TinyPilot web dashboard, click **Logs** at the bottom of the main dashboard. TinyPilot collects and displays the full debug log output in your browser.
+
+## Collect logs via SSH
+
+If the web dashboard is not accessible, you can retrieve logs over SSH by running the collection script directly on the device.
+
+```bash
+sudo /opt/tinypilot-privileged/scripts/collect-debug-logs
+```
+
+This runs the same collection script that the web dashboard and API use. The output is printed to your terminal.
+
+## Collect logs via the API
+
+Send a `GET` request to `/api/debugLogs`. This endpoint requires an ADMIN session and returns the log content as `text/plain`.
+
+```bash
+curl http://tinypilot/api/debugLogs
+```
+
+The response body is the full plain-text log output.
+
+## What the logs contain
+
+TinyPilot's debug logs aggregate information from multiple sources, including:
+
+- Current system state
+- TinyPilot service logs
+- Recent activity and errors
+- Configuration files
+
+<Warning>
+  Debug logs may contain sensitive information about your system and network configuration. Review the log contents before sharing them with others.
+</Warning>
+
+## File a bug report
+
+When reporting a problem, always include your debug logs. They give maintainers the context needed to reproduce and fix the issue.
+
+<Tip>
+  Attach your debug log output when opening a new issue on the [TinyPilot GitHub issue tracker](https://github.com/tiny-pilot/tinypilot/issues/new?assignees=&labels=&template=bug_report.md&title=). Reports without logs are significantly harder to diagnose.
+</Tip>

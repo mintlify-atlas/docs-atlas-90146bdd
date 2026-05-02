@@ -1,0 +1,111 @@
+---
+title: "Update TinyPilot to the latest version"
+description: "Check the current TinyPilot software version, discover the latest available release, and apply updates from the web dashboard or via the REST API."
+---
+
+TinyPilot can update itself to the latest version directly from the web dashboard. Updates are applied asynchronously — you can monitor progress while the update runs and the device will restart automatically once the update completes.
+
+<Tip>
+  Keep TinyPilot updated to get the latest security fixes and improvements.
+</Tip>
+
+## Check the current version
+
+Send a `GET` request to `/api/version` to retrieve the currently installed version string.
+
+```bash
+curl http://tinypilot/api/version
+```
+
+```json
+{
+  "version": "1.2.3-16+7a6c812"
+}
+```
+
+## Check for available updates
+
+Send a `GET` request to `/api/latestRelease` to check whether a newer version is available. This endpoint requires an ADMIN session.
+
+```bash
+curl http://tinypilot/api/latestRelease
+```
+
+```json
+{
+  "version": "1.2.3-16+7a6c812",
+  "kind": "automatic",
+  "data": null
+}
+```
+
+The response contains three fields:
+
+- `version` — the latest available version string
+- `kind` — the type of update package
+- `data` — kind-specific metadata, or `null`
+
+## Apply an update
+
+### From the web UI
+
+Navigate to **System > Update** in the TinyPilot web dashboard to start an update.
+
+### Via the API
+
+Send a `PUT` request to `/api/update` to start the update job asynchronously. The request returns immediately; the update runs in the background.
+
+```bash
+curl -X PUT http://tinypilot/api/update
+```
+
+If an update is already in progress when you send this request, the API treats it as a success.
+
+## Monitor update progress
+
+Poll `GET /api/update` to check the status of a running or recently completed update job.
+
+```bash
+curl http://tinypilot/api/update
+```
+
+```json
+{
+  "status": "IN_PROGRESS",
+  "updateError": null
+}
+```
+
+The `status` field can be one of three values:
+
+| Status | Description |
+| --- | --- |
+| `NOT_RUNNING` | No update job is running and no recent result is available. |
+| `IN_PROGRESS` | An update job is currently running. |
+| `DONE` | An update job completed within the last 30 minutes. Check `updateError` for the result. |
+
+The `updateError` field contains an error message string if the update failed, or `null` if it succeeded or has not yet completed.
+
+## Update workflow
+
+<Steps>
+  <Step title="Check for an available update">
+    Call `GET /api/latestRelease` and compare the returned `version` to the current version from `GET /api/version`.
+  </Step>
+  <Step title="Start the update">
+    Call `PUT /api/update` to start the asynchronous update job.
+  </Step>
+  <Step title="Monitor progress">
+    Poll `GET /api/update` until `status` changes from `IN_PROGRESS` to `DONE`.
+  </Step>
+  <Step title="Check the result">
+    When `status` is `DONE`, inspect `updateError`. A `null` value means the update succeeded.
+  </Step>
+  <Step title="Wait for restart">
+    TinyPilot restarts automatically after a successful update. Wait for the device to become reachable again before reconnecting.
+  </Step>
+</Steps>
+
+<Note>
+  The device restarts automatically after a successful update. Your browser session will be interrupted while TinyPilot comes back online.
+</Note>

@@ -1,0 +1,117 @@
+---
+title: "Configure video streaming quality and mode"
+description: "Adjust MJPEG frame rate and quality or H.264 bitrate and STUN settings in TinyPilot to balance video quality against available network bandwidth."
+---
+
+TinyPilot's video settings let you balance image quality against network bandwidth. You can tune settings for both MJPEG streaming and H.264/WebRTC streaming, and changes take effect the next time you apply them — without rebooting the device.
+
+## Settings overview
+
+| Setting | Mode | Default | Range / notes |
+|---|---|---|---|
+| `mjpegFrameRate` | MJPEG | 30 fps | Desired frames per second |
+| `mjpegQuality` | MJPEG | 80 | 1 (lowest) to 100 (best) |
+| `h264Bitrate` | H.264 | 5000 Kb/s | 25 – 20000 Kb/s |
+| `h264StunServer` | H.264 | none | Hostname or IP for WebRTC STUN |
+| `h264StunPort` | H.264 | none | Port for WebRTC STUN server |
+
+`h264StunServer` and `h264StunPort` must either both be set or both be absent.
+
+## Change video settings from the web UI
+
+<Steps>
+  <Step title="Open video settings">
+    Open the **System** menu and select **Video Settings**.
+  </Step>
+  <Step title="Choose your streaming mode">
+    Select either **MJPEG** or **H.264** as the streaming mode.
+  </Step>
+  <Step title="Adjust the settings">
+    Configure the fields relevant to your chosen mode:
+
+    **MJPEG**
+    - **Frame rate** — Desired frames per second. Default is 30.
+    - **Quality** — JPEG encoding quality from 1 to 100 (best). Default is 80. Lower values reduce bandwidth at the cost of image sharpness.
+
+    **H.264**
+    - **Bitrate** — H.264 stream bitrate in Kb/s. Default is 5000. Accepted range is 25 – 20000.
+    - **STUN server** — Hostname or IP address of a WebRTC STUN server. Required only for connections that cross NAT boundaries.
+    - **STUN port** — Port number for the STUN server. Must be set if and only if a STUN server is provided.
+  </Step>
+  <Step title="Save and apply">
+    Click **Save** to write the settings, then click **Apply** to restart the video streaming services. The new settings take effect after the services restart.
+  </Step>
+</Steps>
+
+<Note>
+Saving settings and applying them are separate operations. Clicking **Save** alone does not change the active stream — you must also click **Apply** (or call `POST /api/settings/video/apply`) for the new values to take effect.
+</Note>
+
+## API reference
+
+### Get current video settings
+
+```bash
+GET /api/settings/video
+```
+
+Returns all current video settings along with their defaults.
+
+```bash
+curl -X GET http://<tinypilot>/api/settings/video
+```
+
+Example response:
+
+```json
+{
+  "streamingMode": "MJPEG",
+  "mjpegFrameRate": 12,
+  "defaultMjpegFrameRate": 30,
+  "mjpegQuality": 80,
+  "defaultMjpegQuality": 80,
+  "h264Bitrate": 450,
+  "defaultH264Bitrate": 5000,
+  "h264StunServer": null,
+  "defaultH264StunServer": null,
+  "h264StunPort": null,
+  "defaultH264StunPort": null
+}
+```
+
+### Save video settings
+
+```bash
+PUT /api/settings/video
+```
+
+Saves new video settings. The settings are persisted but do not affect the active stream until you call the apply endpoint.
+
+```bash
+curl -X PUT http://<tinypilot>/api/settings/video \
+  -H "Content-Type: application/json" \
+  -d '{
+    "streamingMode": "MJPEG",
+    "mjpegFrameRate": 12,
+    "mjpegQuality": 80,
+    "h264Bitrate": 450,
+    "h264StunServer": null,
+    "h264StunPort": null
+  }'
+```
+
+Returns an empty response on success.
+
+### Apply video settings
+
+```bash
+POST /api/settings/video/apply
+```
+
+Restarts the video streaming services so they re-read the saved settings. Call this after `PUT /api/settings/video` to activate the new configuration.
+
+```bash
+curl -X POST http://<tinypilot>/api/settings/video/apply
+```
+
+Returns an empty response. The restart is triggered immediately but completes asynchronously.

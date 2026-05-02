@@ -1,133 +1,67 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "TinyPilot: Browser-Based KVM Over IP"
+description: "TinyPilot turns your Raspberry Pi into a browser-based KVM, letting you control any computer remotely without installing software on the target machine."
 ---
 
-## Setting up
+TinyPilot gives you full keyboard, mouse, and video control of any computer through a web browser — no software installed on the target machine, no cloud dependency. Plug a Raspberry Pi into a target computer via USB and HDMI, and you can access it from anywhere on your network.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Install TinyPilot on your Raspberry Pi and access your first remote machine in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Hardware Requirements" icon="microchip" href="/hardware-requirements">
+    See what Raspberry Pi models and capture hardware are compatible with TinyPilot.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Keyboard & Mouse" icon="keyboard" href="/using/keyboard-mouse">
+    Forward keystrokes and mouse movements to the target machine in real time.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Automate and integrate TinyPilot using its REST and WebSocket API.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What TinyPilot does
 
-Everything you need to create world-class documentation.
+TinyPilot emulates a USB keyboard and mouse on the target computer using the Linux USB Gadget API. Combined with an HDMI capture device, it streams the target's video output to your browser, giving you full out-of-band access — even before the OS boots.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={3}>
+  <Card title="Video streaming" icon="video">
+    Live MJPEG or H.264 video from the target machine's HDMI output, rendered in your browser.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Keyboard forwarding" icon="keyboard">
+    Real-time keystroke forwarding using USB HID, including special keys and modifiers.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Mouse control" icon="computer-mouse">
+    Relative mouse movement forwarding for full pointer control of the remote machine.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Paste text" icon="clipboard">
+    Paste clipboard text directly into the target machine without copy-paste limitations.
   </Card>
-</Columns>
+  <Card title="User management" icon="users">
+    Create admin and operator accounts to share access with your team securely.
+  </Card>
+  <Card title="Network settings" icon="wifi">
+    Configure Wi-Fi and view network status directly from the TinyPilot web interface.
+  </Card>
+</CardGroup>
 
-## Make your content agent ready
+## Get started
 
-Make your docs work for humans and AI agents alike.
+<Steps>
+  <Step title="Gather hardware">
+    You need a Raspberry Pi 4B, an HDMI capture dongle, and a USB-C to USB-A cable. See the [hardware requirements](/hardware-requirements) for the full list.
+  </Step>
+  <Step title="Install TinyPilot">
+    Run a single install command on your Raspberry Pi and reboot. TinyPilot will be available at your Pi's hostname in the browser. See the [quickstart guide](/quickstart) for instructions.
+  </Step>
+  <Step title="Connect to a target machine">
+    Plug the HDMI cable into the target machine's video output and connect the USB cable between the Pi's USB-C port and the target's USB port. Power on both devices.
+  </Step>
+  <Step title="Open the dashboard">
+    Navigate to `http://raspberrypi/` (or your Pi's hostname) in a browser. You'll see the target machine's screen and can begin controlling it immediately.
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  TinyPilot Community (this open-source edition) supports MJPEG video streaming, keyboard and mouse forwarding, and basic user management. [TinyPilot Pro](https://tinypilotkvm.com/products/tinypilot-pro) adds virtual storage, H.264 streaming, Wi-Fi management, Tailscale, and more.
+</Note>

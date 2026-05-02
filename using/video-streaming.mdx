@@ -1,0 +1,56 @@
+---
+title: "Video streaming modes in TinyPilot"
+description: "TinyPilot streams video using uStreamer in MJPEG mode by default, with an optional H.264/WebRTC mode for lower-bandwidth connections."
+---
+
+TinyPilot streams the target computer's video output using [uStreamer](https://github.com/pikvm/ustreamer), a fast and lightweight streaming tool optimized for the Raspberry Pi. Two streaming modes are available: MJPEG and H.264. You can switch between them in the TinyPilot video settings.
+
+## MJPEG mode
+
+MJPEG is the default streaming mode. Each video frame is captured as an independent JPEG image and sent to the browser over HTTP. Because frames are independent, the stream recovers immediately from any dropped packets.
+
+| Setting | Default value |
+|---|---|
+| Frame rate | 30 fps |
+| JPEG quality | 80 / 100 |
+
+Higher quality values produce sharper images at the cost of increased bandwidth. Lower quality values reduce bandwidth but may introduce visible compression artifacts.
+
+<Tip>
+  MJPEG is the best choice for most users. It works in all browsers without additional configuration and handles variable network conditions gracefully.
+</Tip>
+
+## H.264 mode
+
+H.264 mode uses WebRTC to deliver a compressed video stream. Because H.264 encodes differences between frames rather than sending each frame independently, it requires significantly less bandwidth than MJPEG for equivalent image quality.
+
+| Setting | Default value |
+|---|---|
+| Default bitrate | 5000 kbps |
+| STUN server | None (disabled by default) |
+| STUN port | None (disabled by default) |
+
+H.264 streaming is handled by the Janus WebRTC gateway. When H.264 mode is active, TinyPilot restarts both uStreamer and Janus whenever video settings are applied.
+
+<Note>
+  H.264 mode requires a STUN server to establish a WebRTC connection when TinyPilot is accessed across a NAT boundary, such as from outside your local network. If no STUN server is configured, H.264 streaming may fail in those scenarios.
+</Note>
+
+## Choosing a streaming mode
+
+<AccordionGroup>
+  <Accordion title="When to use MJPEG">
+    Use MJPEG when you are on a local network with ample bandwidth, when you need maximum compatibility across all browsers, or when you prefer a simpler setup with no external dependencies. MJPEG is also more tolerant of packet loss.
+  </Accordion>
+  <Accordion title="When to use H.264">
+    Use H.264 when you are accessing TinyPilot over a slow or metered connection and want to reduce bandwidth consumption. H.264 is more efficient for continuous video but requires WebRTC support in the browser and optionally a STUN server.
+  </Accordion>
+</AccordionGroup>
+
+## HDMI capture device requirements
+
+TinyPilot requires an HDMI capture device connected to the Raspberry Pi to receive video from the target machine. The capture device presents the video to uStreamer, which encodes and streams it to the browser.
+
+<Note>
+  If you are using an HDMI-to-CSI capture chip (such as the Toshiba TC358743 found in TinyPilot Voyager series devices), additional configuration steps are required. Refer to the [installation options](https://github.com/tiny-pilot/tinypilot/wiki/Installation-Options#example-tc358743-hdmi-to-csi-capture-chip) in the TinyPilot wiki.
+</Note>

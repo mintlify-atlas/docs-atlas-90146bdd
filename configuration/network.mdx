@@ -1,0 +1,109 @@
+---
+title: "Configure network settings in TinyPilot"
+description: "View network interface status and configure Wi-Fi connections from TinyPilot's web interface, including setting the SSID, country code, and password."
+---
+
+TinyPilot lets you monitor network interface status and configure Wi-Fi connections directly from the web interface — no SSH or terminal access required. Ethernet is always recommended for the most reliable connection, but Wi-Fi can be configured when wired access is not available.
+
+## View network status
+
+Open the **System** menu and select **Network**. The network status dialog lists every physical network interface detected on the device. Each interface shows the following fields:
+
+| Field | Description |
+|---|---|
+| `name` | Interface name, such as `eth0` or `wlan0` |
+| `isConnected` | Whether the interface is currently up |
+| `ipAddress` | IPv4 address, or `null` if not connected |
+| `macAddress` | MAC address, or `null` if not connected |
+
+## Configure Wi-Fi
+
+<Warning>
+If you are currently connected to TinyPilot over Wi-Fi, changing the Wi-Fi settings will interrupt your session. Complete any active tasks before proceeding.
+</Warning>
+
+<Steps>
+  <Step title="Open the Wi-Fi dialog">
+    Open the **System** menu and select **Network**. Then click **Configure Wi-Fi**.
+  </Step>
+  <Step title="Enter your Wi-Fi details">
+    Fill in the fields:
+    - **Country code** — Your two-letter ISO 3166-1 alpha-2 country code, such as `US` or `GB`.
+    - **SSID** — The name of your wireless network.
+    - **Password (PSK)** — The network password. Leave this empty for open networks that require no password.
+  </Step>
+  <Step title="Save and connect">
+    Click **Save**. TinyPilot applies the new settings and attempts to connect to the specified network.
+  </Step>
+</Steps>
+
+<Note>
+Ethernet is strongly recommended over Wi-Fi for day-to-day use. A wired connection provides lower latency, more consistent throughput, and avoids the risk of losing access if Wi-Fi settings change.
+</Note>
+
+## API reference
+
+### Get network status
+
+```bash
+GET /api/network/status
+```
+
+Returns the status of all physical network interfaces.
+
+```bash
+curl -X GET http://<tinypilot>/api/network/status
+```
+
+Example response:
+
+```json
+{
+  "interfaces": [
+    {
+      "name": "eth0",
+      "isConnected": true,
+      "ipAddress": "192.168.2.41",
+      "macAddress": "e4-5f-01-98-65-03"
+    },
+    {
+      "name": "wlan0",
+      "isConnected": false,
+      "ipAddress": null,
+      "macAddress": null
+    }
+  ]
+}
+```
+
+### Configure Wi-Fi
+
+```bash
+PUT /api/network/settings/wifi
+```
+
+Enables a wireless network connection. Send a JSON body with `countryCode`, `ssid`, and the optional `psk` field.
+
+```bash
+curl -X PUT http://<tinypilot>/api/network/settings/wifi \
+  -H "Content-Type: application/json" \
+  -d '{
+    "countryCode": "US",
+    "ssid": "my-network",
+    "psk": "sup3r-s3cr3t!"
+  }'
+```
+
+Omit `psk` entirely for open networks that have no password. Returns an empty response on success.
+
+### Disable Wi-Fi
+
+```bash
+DELETE /api/network/settings/wifi
+```
+
+Removes the Wi-Fi configuration and disables the wireless connection.
+
+```bash
+curl -X DELETE http://<tinypilot>/api/network/settings/wifi
+```

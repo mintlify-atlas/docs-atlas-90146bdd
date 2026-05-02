@@ -1,0 +1,76 @@
+---
+title: "Paste text to the target machine"
+description: "TinyPilot can type text from your local clipboard into the target machine by converting it to a sequence of HID keystrokes sent over USB."
+---
+
+TinyPilot can type text from your clipboard into the target machine without requiring clipboard sharing or any software installed on the target. It works by converting each character in the text to a USB HID keystroke and sending those keystrokes through the keyboard gadget interface, just as if you had typed the text manually on a physical keyboard.
+
+## How it works
+
+The paste feature is powered by the `POST /api/paste` endpoint. When you submit text through the paste dialog or the API, TinyPilot:
+
+1. Parses the request body to extract the `text` string and `language` tag.
+2. Converts each character to the corresponding HID keystroke using the specified keyboard language layout.
+3. Sends the keystrokes to the target machine one by one through the USB HID keyboard interface.
+
+The keystrokes are sent in a background thread so the API call returns immediately after accepting the request.
+
+### Request body fields
+
+| Field | Type | Description |
+|---|---|---|
+| `text` | string | The text to type on the target machine |
+| `language` | string | IETF language tag identifying the keyboard layout (for example, `en-US`) |
+
+### Language support
+
+The language tag tells TinyPilot which keyboard layout to use when converting characters to keystrokes. The supported layouts are **`en-US`**, **`en-GB`**, and **`de-DE`**. If the target machine uses a different layout, the pasted characters may not match what you intended.
+
+<Note>
+  The target machine's keyboard layout must match the language tag you provide. Mismatched layouts will produce incorrect characters on the target.
+</Note>
+
+## Using the paste dialog
+
+The TinyPilot web interface includes a built-in paste dialog that handles language detection automatically.
+
+<Steps>
+  <Step title="Open the paste dialog">
+    Click the **Paste** button in the TinyPilot toolbar to open the paste dialog.
+  </Step>
+  <Step title="Enter your text">
+    Type or paste your text into the text area. The dialog reads your browser's language setting and uses it as the `language` value automatically.
+  </Step>
+  <Step title="Optionally hide characters">
+    Toggle **Hide Characters** if you want to mask what you are typing in the text area. This renders the text as strikethrough to obscure it visually.
+  </Step>
+  <Step title="Send the text">
+    Click **Paste** or press Enter to send the text to the target machine. The dialog closes automatically on success.
+  </Step>
+</Steps>
+
+## Using the API
+
+You can also send text programmatically using the REST API.
+
+```bash
+curl --request POST \
+  --url http://<tinypilot-hostname>/api/paste \
+  --header "Content-Type: application/json" \
+  --data '{
+    "text": "Hello, World!",
+    "language": "en-US"
+  }'
+```
+
+A successful response returns HTTP 200 with an empty JSON body `{}`. If the text contains any characters that cannot be mapped to HID keystrokes for the specified language, the entire request is rejected with HTTP 400 and the response body lists the unsupported characters. No keystrokes are sent in that case.
+
+## Limitations
+
+<Warning>
+  Do not use the paste feature to enter passwords or other sensitive text. The text is visible in the TinyPilot request logs and is typed out as individual keystrokes, which may be observed by anyone with access to the target machine's screen.
+</Warning>
+
+- **Large text blocks may be slow.** Keystrokes are sent one at a time through the USB HID interface. Pasting very long strings will take proportionally longer to complete.
+- **Unsupported characters cause a 400 error.** If the text contains any characters that cannot be mapped to a keystroke in the specified layout, the entire request is rejected with HTTP 400 and a message listing the unsupported characters. No keystrokes are sent.
+- **No clipboard access on the target.** The text is typed as keystrokes; it is not placed in the target machine's clipboard.

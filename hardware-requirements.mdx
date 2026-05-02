@@ -1,0 +1,44 @@
+---
+title: "Hardware requirements for building a TinyPilot device"
+description: "Everything you need to build a DIY TinyPilot device: the required Raspberry Pi model, capture hardware, cables, and optional accessories."
+---
+
+TinyPilot requires specific hardware to function correctly. The Raspberry Pi 4B is the only officially supported model because it is the only Raspberry Pi with a USB-C port that supports USB OTG — the feature TinyPilot uses to emulate a keyboard and mouse on the target machine. Below is everything you need to build your own device.
+
+## Required hardware
+
+- **[Raspberry Pi 4B](https://smile.amazon.com/dp/B07TD42S27)** — The only supported model. The USB-C port on the Pi 4B is used for USB gadget emulation (keyboard and mouse input to the target).
+- **[HDMI to USB capture dongle](https://smile.amazon.com/dp/B08CXWPYQ8/)** — Captures video output from the target machine. All compatible dongles are built on the **MacroSilicon MS2109** chip and are available for $10–15 on eBay and AliExpress. They have no brand name but are widely available.
+- **[3 Amp power supply](https://smile.amazon.com/dp/B0728HB18G)** — Required to power the Raspberry Pi reliably under load.
+- **[USB-C to USB-A cable (Male/Male)](https://smile.amazon.com/dp/B01GGKYN0A/)** — Connects the Pi's USB-C port to a USB-A port on the target machine. This cable carries both the USB HID signals (keyboard and mouse) and power from the target to the Pi.
+- **[microSD card](https://smile.amazon.com/dp/B073K14CVB/)** — Class 10, 8 GB or larger. Used to store the Raspberry Pi OS and TinyPilot installation.
+- **[HDMI to HDMI cable](https://smile.amazon.com/dp/B014I8SSD0/)** — Connects the target machine's video output to the HDMI capture dongle. Use an appropriate adapter if your target machine has DVI or DisplayPort output instead.
+
+## Optional hardware
+
+- **[USB-C OTG split connector](https://tinypilotkvm.com/products/tinypilot-power-connector)** — Provides continuous power to the Pi even when the target machine is powered off. Requires two additional [USB-A to microUSB cables](https://smile.amazon.com/dp/B01JPDTZXK/) and a [3 Amp power adapter](https://smile.amazon.com/dp/B0728HB18G). If you use this connector, choose a USB-C to USB-A cable that is [12" or shorter](https://smile.amazon.com/dp/B012V56D2A/) to minimize voltage drop.
+- **[VGA to HDMI adapter](https://smile.amazon.com/dp/B07121Y1Z3/)** — Connects a target machine with VGA output to the HDMI capture dongle.
+- **[VGA to USB adapter](https://smile.amazon.com/dp/B08GYXZC3D)** — An alternative to the VGA-to-HDMI adapter and HDMI capture dongle combination for VGA-only target machines.
+
+## Official TinyPilot device
+
+If you prefer a ready-to-use solution, the **[TinyPilot Voyager 3](https://tinypilotkvm.com/products/tinypilot-voyager-3)** is TinyPilot's professional-grade KVM-over-IP device. It includes TinyPilot Pro software with lifetime updates, a rack-mountable design with active cooling, 1920×1200 video capture, HDMI loop output for local monitor passthrough, and a 12-month warranty with priority support.
+
+<Note>
+  The Voyager 3 uses a **TC358743 HDMI-to-CSI capture chip** rather than a USB capture dongle. This requires additional configuration steps not covered by the standard install script. See the [TC358743 configuration instructions](https://github.com/tiny-pilot/tinypilot/wiki/Installation-Options#example-tc358743-hdmi-to-csi-capture-chip) in the TinyPilot wiki.
+</Note>
+
+## Frequently asked questions
+
+<AccordionGroup>
+  <Accordion title="What is the HDMI to USB capture dongle?">
+    The HDMI to USB capture dongle is a small adapter that plugs into one of the Raspberry Pi's USB-A ports and accepts an HDMI input from the target machine. It digitizes the target's video signal and makes it available as a USB video device, which TinyPilot reads using uStreamer to produce the browser-based video stream.
+
+    All compatible dongles are built on the **MacroSilicon MS2109 chip**. They are sold without a consistent brand name through eBay, AliExpress, and Amazon for approximately $10–15. Despite the variety of listings, the underlying hardware is identical across variants. TinyPilot does not support dongles based on other chipsets.
+  </Accordion>
+  <Accordion title="Does TinyPilot work with Raspberry Pi 3 or 5?">
+    Only the **Raspberry Pi 4B** is officially supported. TinyPilot relies on USB OTG (On-The-Go) to emulate a keyboard and mouse on the target machine using the Linux USB Gadget API. On the Pi 4B, the USB-C port is the only port capable of USB OTG, and it is the port TinyPilot uses for this purpose.
+
+    The Raspberry Pi 3 does not have a USB-C port and cannot support USB gadget emulation in the way TinyPilot requires. The Raspberry Pi 5 has different hardware characteristics and has not been validated for use with TinyPilot. Using either model is not supported and may result in missing keyboard and mouse functionality.
+  </Accordion>
+</AccordionGroup>

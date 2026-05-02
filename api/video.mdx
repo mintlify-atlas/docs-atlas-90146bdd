@@ -1,0 +1,172 @@
+---
+title: "Video settings endpoints — TinyPilot API"
+description: "GET/PUT /api/settings/video and POST /api/settings/video/apply — read or update MJPEG and H.264 settings and restart the video service to apply changes."
+---
+
+The video settings endpoints let you read and update MJPEG and H.264 streaming parameters. Settings are saved separately from being applied — after writing new values with `PUT /api/settings/video`, you must call `POST /api/settings/video/apply` to restart the video service and put the changes into effect.
+
+---
+
+## GET /api/settings/video
+
+Returns the current video settings and their default values.
+
+**Auth:** ADMIN
+
+<ResponseField name="streamingMode" type="string" required>
+  The active streaming mode. One of `"MJPEG"` or `"H264"`.
+</ResponseField>
+
+<ResponseField name="mjpegFrameRate" type="number" required>
+  The saved MJPEG frame rate in frames per second.
+</ResponseField>
+
+<ResponseField name="defaultMjpegFrameRate" type="number" required>
+  The factory default MJPEG frame rate. Always `30`.
+</ResponseField>
+
+<ResponseField name="mjpegQuality" type="number" required>
+  The saved MJPEG quality level as an integer from 1–100.
+</ResponseField>
+
+<ResponseField name="defaultMjpegQuality" type="number" required>
+  The factory default MJPEG quality level. Always `80`.
+</ResponseField>
+
+<ResponseField name="h264Bitrate" type="number" required>
+  The saved H.264 bitrate in kilobits per second.
+</ResponseField>
+
+<ResponseField name="defaultH264Bitrate" type="number" required>
+  The factory default H.264 bitrate. Always `5000`.
+</ResponseField>
+
+<ResponseField name="h264StunServer" type="string | null" required>
+  The saved STUN server hostname or IP address used for H.264/WebRTC, or `null` if no STUN server is configured.
+</ResponseField>
+
+<ResponseField name="defaultH264StunServer" type="null" required>
+  The factory default STUN server. Always `null`.
+</ResponseField>
+
+<ResponseField name="h264StunPort" type="number | null" required>
+  The saved STUN server port, or `null` if no STUN server is configured.
+</ResponseField>
+
+<ResponseField name="defaultH264StunPort" type="null" required>
+  The factory default STUN port. Always `null`.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/settings/video \
+  --cookie "session=<your-session-cookie>"
+```
+
+```json
+{
+  "streamingMode": "MJPEG",
+  "mjpegFrameRate": 12,
+  "defaultMjpegFrameRate": 30,
+  "mjpegQuality": 80,
+  "defaultMjpegQuality": 80,
+  "h264Bitrate": 450,
+  "defaultH264Bitrate": 5000,
+  "h264StunServer": null,
+  "defaultH264StunServer": null,
+  "h264StunPort": null,
+  "defaultH264StunPort": null
+}
+```
+
+---
+
+## PUT /api/settings/video
+
+Saves new video settings to persistent storage. The streaming service is **not** restarted automatically — call `POST /api/settings/video/apply` afterwards to apply the changes.
+
+**Auth:** ADMIN
+
+<Note>
+  Settings are only persisted if all values pass validation. If any field is invalid, no changes are saved.
+</Note>
+
+### Request body
+
+<ParamField body="streamingMode" type="string" required>
+  The streaming mode to use. One of `"MJPEG"` or `"H264"`.
+</ParamField>
+
+<ParamField body="mjpegFrameRate" type="number" required>
+  The desired MJPEG frame rate in frames per second.
+</ParamField>
+
+<ParamField body="mjpegQuality" type="number" required>
+  The MJPEG quality level as an integer from 1–100.
+</ParamField>
+
+<ParamField body="h264Bitrate" type="number" required>
+  The H.264 bitrate in kilobits per second.
+</ParamField>
+
+<ParamField body="h264StunServer" type="string | null">
+  The STUN server hostname or IP address for H.264/WebRTC. Must be provided together with `h264StunPort`, or both must be omitted.
+</ParamField>
+
+<ParamField body="h264StunPort" type="number | null">
+  The STUN server port. Must be provided together with `h264StunServer`, or both must be omitted.
+</ParamField>
+
+<Warning>
+  `h264StunServer` and `h264StunPort` must either both be present or both absent. Providing only one of them returns a `400` error.
+</Warning>
+
+```bash
+curl http://tinypilot/api/settings/video \
+  --request PUT \
+  --cookie "session=<your-session-cookie>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "streamingMode": "MJPEG",
+    "mjpegFrameRate": 12,
+    "mjpegQuality": 80,
+    "h264Bitrate": 450,
+    "h264StunServer": null,
+    "h264StunPort": null
+  }'
+```
+
+**Response:** Empty object `{}` on success.
+
+---
+
+## POST /api/settings/video/apply
+
+Applies the currently saved video settings by restarting the video streaming service. Call this after `PUT /api/settings/video` to make the new settings take effect.
+
+**Auth:** ADMIN
+
+<Note>
+  The restart is triggered asynchronously. The endpoint returns immediately without waiting for the service to fully restart. Expect a brief interruption in the video stream after this call.
+</Note>
+
+```bash
+curl http://tinypilot/api/settings/video/apply \
+  --request POST \
+  --cookie "session=<your-session-cookie>"
+```
+
+**Response:** Empty object `{}`.
+
+### Typical workflow
+
+<Steps>
+  <Step title="Save new settings">
+    Send `PUT /api/settings/video` with your updated parameters.
+  </Step>
+  <Step title="Apply the settings">
+    Send `POST /api/settings/video/apply` to restart the video service.
+  </Step>
+  <Step title="Verify">
+    Reconnect your browser and confirm the stream is using the new settings.
+  </Step>
+</Steps>

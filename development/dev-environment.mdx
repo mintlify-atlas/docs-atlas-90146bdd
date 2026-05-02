@@ -1,0 +1,134 @@
+---
+title: "Set up a TinyPilot development environment"
+description: "Install dependencies, configure your .env file, enable mock scripts, and run the TinyPilot dev server on a non-Raspberry Pi machine."
+---
+
+You can develop and test most of TinyPilot's functionality on any machine — no Raspberry Pi required. The dev environment uses mock scripts in place of privileged hardware operations, so you can run the Flask server, edit the frontend, and execute the full test suite locally.
+
+## Prerequisites
+
+Before you start, make sure you have the following tools installed:
+
+<CardGroup cols={2}>
+  <Card title="Python 3.9+" icon="python">
+    Required for the Flask backend and dev scripts.
+  </Card>
+  <Card title="Node.js 18.16.1+" icon="node-js">
+    Required for frontend tooling and Playwright end-to-end tests.
+  </Card>
+  <Card title="shellcheck" icon="terminal">
+    Static analysis for the project's shell scripts.
+  </Card>
+  <Card title="bats" icon="flask">
+    Bash Automated Testing System, used for shell script tests.
+  </Card>
+  <Card title="Docker 20.10.x+" icon="docker">
+    Required for multi-architecture builds and some dev scripts.
+  </Card>
+</CardGroup>
+
+## Installation
+
+<Steps>
+  <Step title="Install Python and Node packages">
+    Create a virtual environment, activate it, and install all dependencies:
+
+    ```bash
+    python3 -m venv venv && \
+      . venv/bin/activate && \
+      pip install --upgrade pip && \
+      pip install \
+        --requirement requirements.txt \
+        --requirement requirements_dev.txt && \
+      npm install && \
+      sudo npx playwright install-deps && \
+      ./dev-scripts/enable-multiarch-docker
+    ```
+  </Step>
+  <Step title="Set up your .env file">
+    Copy the example environment file to create your local configuration:
+
+    ```bash
+    cp -n .env.example .env
+    ```
+
+    The `.env.example` file sets `KEYBOARD_PATH` and `MOUSE_PATH` to `/dev/null` so the server starts without real USB HID devices.
+  </Step>
+  <Step title="Enable mock scripts">
+    The backend calls privileged scripts that live at `/opt/tinypilot-privileged/scripts/` on a real device. On a dev machine, run the following command to set up symlinks that mock those scripts:
+
+    ```bash
+    sudo ./dev-scripts/enable-mock-scripts
+    ```
+  </Step>
+  <Step title="Enable passwordless sudo">
+    The server backend needs to execute privileged scripts without prompting for a password. If you don't already have passwordless sudo configured, run:
+
+    ```bash
+    sudo ./dev-scripts/enable-passwordless-sudo
+    ```
+  </Step>
+  <Step title="Run the dev server">
+    Start the TinyPilot Flask development server:
+
+    ```bash
+    ./dev-scripts/serve-dev
+    ```
+
+    The server starts on `http://127.0.0.1:48000` by default.
+  </Step>
+</Steps>
+
+## Environment variables
+
+TinyPilot reads configuration from the following environment variables, which you can set in your `.env` file:
+
+| Variable | Default     | Description                                          |
+| -------- | ----------- | ---------------------------------------------------- |
+| `HOST`   | `127.0.0.1` | Network interface to listen for incoming connections. |
+| `PORT`   | `48000`     | HTTP port to listen for incoming connections.         |
+| `DEBUG`  | undefined   | Set to `1` to enable debug logging.                  |
+
+## Running tests
+
+**Run the full build and test suite:**
+
+```bash
+./dev-scripts/check-all
+```
+
+**Run end-to-end tests against the local dev server:**
+
+```bash
+./dev-scripts/run-e2e-tests
+```
+
+**Run end-to-end tests against a real TinyPilot device** (first disable HTTPS in the device's **System > Security** settings):
+
+```bash
+./dev-scripts/run-e2e-tests http://tinypilot.local
+```
+
+## UI development tips
+
+**Style guide**
+
+After launching TinyPilot in debug mode (`DEBUG=1`), the component style guide is available at [localhost:48000/styleguide](http://localhost:48000/styleguide). It documents UI patterns and components to help maintain a consistent interface.
+
+**Open a dialog on page load**
+
+When iterating on a dialog, append a `request` parameter to the URL to open it automatically after each page refresh instead of navigating through the menu:
+
+```
+http://localhost:48000?request=about-dialog
+```
+
+This dispatches an `about-dialog-requested` event to the menu bar component, opening the dialog immediately.
+
+<Tip>
+  Enable Git hooks before you start contributing. They run the build scripts on each commit so you catch failures locally in seconds rather than waiting for CI:
+
+  ```bash
+  ./dev-scripts/enable-git-hooks
+  ```
+</Tip>

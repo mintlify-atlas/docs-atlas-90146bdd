@@ -1,0 +1,109 @@
+---
+title: "System endpoints — TinyPilot REST API"
+description: "GET /api/status, GET/PUT /api/hostname, POST /api/shutdown and /api/restart — check health, read or update the hostname, and control device power state."
+---
+
+The system endpoints let you check device status, manage the hostname, and control power state. Health-check polling, hostname configuration, and clean shutdown or restart are all available without installing any additional tooling on the target machine.
+
+---
+
+## GET /api/status
+
+Returns an empty success response. Use this endpoint to verify that the TinyPilot server is reachable.
+
+**Auth:** None — publicly accessible.
+
+<ResponseField name="(empty object)" type="object">
+  No fields. A `200` response confirms the server is running.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/status
+```
+
+```json
+{}
+```
+
+---
+
+## GET /api/hostname
+
+Returns the current hostname of the TinyPilot device.
+
+**Auth:** ADMIN
+
+<ResponseField name="hostname" type="string" required>
+  The current hostname of the device, for example `"tinypilot"`.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/hostname \
+  --cookie "session=<your-session-cookie>"
+```
+
+```json
+{
+  "hostname": "tinypilot"
+}
+```
+
+---
+
+## PUT /api/hostname
+
+Changes the hostname of the TinyPilot device.
+
+**Auth:** ADMIN
+
+### Request body
+
+<ParamField body="hostname" type="string" required>
+  The new hostname to assign to the device, for example `"grandpilot"`.
+</ParamField>
+
+```bash
+curl http://tinypilot/api/hostname \
+  --request PUT \
+  --cookie "session=<your-session-cookie>" \
+  --header "Content-Type: application/json" \
+  --data '{"hostname": "grandpilot"}'
+```
+
+**Response:** Empty object `{}` on success.
+
+---
+
+## POST /api/shutdown
+
+Triggers an immediate shutdown of the TinyPilot device. The device powers off and will not restart until manually powered on again.
+
+**Auth:** ADMIN
+
+<Warning>
+  This endpoint shuts down the Raspberry Pi. You will lose access to TinyPilot until the device is physically powered back on.
+</Warning>
+
+```bash
+curl http://tinypilot/api/shutdown \
+  --request POST \
+  --cookie "session=<your-session-cookie>"
+```
+
+**Response:** Empty object `{}` on success. Returns a `500` error object if the shutdown command fails.
+
+---
+
+## POST /api/restart
+
+Triggers a restart of the TinyPilot device. The device reboots and the session remains valid once it comes back online.
+
+**Auth:** ADMIN
+
+```bash
+curl http://tinypilot/api/restart \
+  --request POST \
+  --cookie "session=<your-session-cookie>"
+```
+
+**Response:** Empty object `{}` on success. Returns a `500` error object if the restart command fails.

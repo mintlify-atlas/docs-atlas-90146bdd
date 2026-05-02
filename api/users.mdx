@@ -1,0 +1,207 @@
+---
+title: "User management endpoints — TinyPilot API"
+description: "POST /api/user, GET/DELETE /api/users, and PUT /api/user/password — create, list, and delete TinyPilot accounts and update passwords for any user."
+---
+
+The user endpoints let admins create, list, and delete users, and update passwords. A second endpoint lets any operator change their own password without requiring admin privileges. All user management endpoints require an authenticated session.
+
+<Info>
+  TinyPilot has two roles: **ADMIN** has full control over the device, and **OPERATOR** can use the device (keyboard, mouse, paste, video) and change their own password. ADMIN is a superset of OPERATOR.
+</Info>
+
+---
+
+## GET /api/users
+
+Lists all user accounts on the device and indicates which user is currently logged in.
+
+**Auth:** ADMIN
+
+<ResponseField name="users" type="object[]" required>
+  Array of user account objects.
+  <Expandable title="user object properties">
+    <ResponseField name="username" type="string" required>
+      The account's username.
+    </ResponseField>
+    <ResponseField name="role" type="string" required>
+      The account's role. One of `"ADMIN"` or `"OPERATOR"`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="currentUsername" type="string | null" required>
+  The username of the currently logged-in session, or `null` if no session is active.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/users \
+  --cookie "session=<your-session-cookie>"
+```
+
+```json
+{
+  "users": [
+    {
+      "username": "little-hamster",
+      "role": "ADMIN"
+    }
+  ],
+  "currentUsername": "little-hamster"
+}
+```
+
+---
+
+## POST /api/user
+
+Creates a new user account.
+
+**Auth:** ADMIN
+
+### Request body
+
+<ParamField body="username" type="string" required>
+  The username for the new account.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The password for the new account.
+</ParamField>
+
+<ParamField body="role" type="string" required>
+  The role to assign. One of `"ADMIN"` or `"OPERATOR"`.
+</ParamField>
+
+<ResponseField name="username" type="string" required>
+  The username of the newly created account.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/user \
+  --request POST \
+  --cookie "session=<your-session-cookie>" \
+  --header "Content-Type: application/json" \
+  --data '{"username": "newuser", "password": "s3cr3t!", "role": "OPERATOR"}'
+```
+
+```json
+{
+  "username": "newuser"
+}
+```
+
+<Note>
+  Returns `409 Conflict` if a user with the given username already exists.
+</Note>
+
+---
+
+## DELETE /api/user
+
+Removes a single user account from the device.
+
+**Auth:** ADMIN
+
+### Request body
+
+<ParamField body="username" type="string" required>
+  The username of the account to delete.
+</ParamField>
+
+<ResponseField name="username" type="string" required>
+  The username of the deleted account.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/user \
+  --request DELETE \
+  --cookie "session=<your-session-cookie>" \
+  --header "Content-Type: application/json" \
+  --data '{"username": "newuser"}'
+```
+
+```json
+{
+  "username": "newuser"
+}
+```
+
+<Note>
+  Returns `409 Conflict` with code `UNABLE_TO_DELETE_CURRENT_USER` if you attempt to delete your own account while other accounts still exist. Delete all other accounts first, or use `DELETE /api/users` to remove all accounts at once.
+</Note>
+
+---
+
+## DELETE /api/users
+
+Deletes **all** user accounts and logs out the current session. After this call, the device returns to its initial unauthenticated state.
+
+**Auth:** ADMIN
+
+<Warning>
+  This operation is irreversible. All accounts are deleted and the current session is cleared immediately. You will be logged out.
+</Warning>
+
+```bash
+curl http://tinypilot/api/users \
+  --request DELETE \
+  --cookie "session=<your-session-cookie>"
+```
+
+**Response:** Empty object `{}` on success.
+
+---
+
+## PUT /api/user/password
+
+Changes the password for any user account. Intended for admins managing user credentials.
+
+**Auth:** ADMIN
+
+### Request body
+
+<ParamField body="username" type="string" required>
+  The username of the account whose password you want to change.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The new password to set.
+</ParamField>
+
+```bash
+curl http://tinypilot/api/user/password \
+  --request PUT \
+  --cookie "session=<your-session-cookie>" \
+  --header "Content-Type: application/json" \
+  --data '{"username": "newuser", "password": "n3wpassword!"}'
+```
+
+**Response:** Empty object `{}` on success.
+
+---
+
+## PUT /api/currentUser/password
+
+Changes the password for the currently logged-in user. An operator can use this endpoint to update their own password without requiring admin privileges.
+
+**Auth:** OPERATOR
+
+<Info>
+  The username is derived from the session — you cannot change another user's password with this endpoint. Use `PUT /api/user/password` for that.
+</Info>
+
+### Request body
+
+<ParamField body="password" type="string" required>
+  The new password for the current user.
+</ParamField>
+
+```bash
+curl http://tinypilot/api/currentUser/password \
+  --request PUT \
+  --cookie "session=<your-session-cookie>" \
+  --header "Content-Type: application/json" \
+  --data '{"password": "my-n3w-password!"}'
+```
+
+**Response:** Empty object `{}` on success.

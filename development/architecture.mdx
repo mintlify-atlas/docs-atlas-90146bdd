@@ -1,0 +1,74 @@
+---
+title: "TinyPilot system architecture overview"
+description: "Learn how TinyPilot's frontend, Flask backend, USB gadgets, nginx, and uStreamer work together to deliver browser-based KVM access."
+---
+
+TinyPilot is made up of five major components that work in concert: a pure HTML/CSS/JS frontend, a Flask backend, Linux USB gadgets that emulate keyboard and mouse input, an nginx reverse proxy, and uStreamer for video capture and delivery. Understanding how these components interact helps you navigate the codebase and reason about where a given change belongs.
+
+## Components
+
+### Frontend
+
+The TinyPilot frontend runs entirely in the user's browser. It is responsible for presenting the target computer's video stream, forwarding keyboard and mouse input to the backend, and exposing settings interfaces.
+
+The frontend is a pure HTML/CSS/JS application — no build or compilation step, no framework (no Vue, Angular, or React), and minimal use of external libraries. It makes heavy use of [HTML Custom Elements](https://css-tricks.com/creating-a-custom-element-from-scratch/), which modern browsers support natively. TinyPilot's custom elements mirror the style of Vue Single File Components but are implemented without any framework.
+
+Custom elements live in `app/templates/custom-elements/`.
+
+<Note>
+  Because the frontend has no build step, you can edit HTML, CSS, and JavaScript files directly and see changes immediately without running a compiler or bundler.
+</Note>
+
+### Backend
+
+The backend is a Flask application (`app/main.py`) that handles three kinds of requests:
+
+- **Page requests** — Flask pre-renders templates to serve views like the main `/` page.
+- **REST requests** — API calls from the frontend (for example, `/api/shutdown`) are handled by REST handlers registered via blueprints.
+- **WebSocket requests** — Keystroke and mouse movement events are sent over a WebSocket channel rather than REST, because WebSockets provide lower latency for high-frequency input.
+
+The backend is responsible for translating keyboard and mouse events received over the WebSocket into USB HID input sent to the target computer via the USB gadgets.
+
+### USB gadgets
+
+TinyPilot emulates keyboard and mouse hardware using the Linux [USB Gadget API](https://www.kernel.org/doc/html/v4.13/driver-api/usb/gadget.html). The Raspberry Pi 4B's USB-C port is the only port on the device capable of USB OTG (which allows a port to switch between host and device mode), so TinyPilot uses that port exclusively for gadget emulation.
+
+TinyPilot presents itself to the target computer as a USB Multifunction Composite Gadget — effectively a USB hub — with a keyboard and mouse attached. This allows both input types to share a single USB connection.
+
+<Info>
+  In development, the HID device paths (`KEYBOARD_PATH` and `MOUSE_PATH`) are set to `/dev/null` in `.env.example` so that the server runs without requiring real USB gadget hardware.
+</Info>
+
+### nginx
+
+[nginx](https://nginx.org/) acts as a reverse proxy that sits in front of all incoming HTTP traffic. It routes requests to either the Flask application or serves static files directly, without involving Flask. This keeps Flask focused on dynamic content while nginx handles the performance-sensitive job of serving assets.
+
+### uStreamer
+
+[uStreamer](https://github.com/pikvm/ustreamer) is a third-party tool that handles the full video pipeline:
+
+1. Captures video from an HDMI capture device connected to the Raspberry Pi.
+2. Encodes the video to MJPEG (if it is not already in that format) and applies any configured transformations.
+3. Streams the encoded video over an HTTP endpoint that nginx proxies to the browser.
+
+Modern browsers support MJPEG natively, so no plugin or special client is required. On a local network, uStreamer typically delivers a stream with 100–200 ms of latency. MJPEG is bandwidth-intensive (a 30 fps stream means 30 JPEG images per second), and browser MJPEG support can be inconsistent, but it is the format currently used in TinyPilot Community.
+
+## Data flow
+
+Two distinct data paths run through TinyPilot:
+
+**Input path (browser → target computer)**
+
+```
+Browser → nginx → Flask (REST / WebSocket) → USB HID gadgets → Target computer
+```
+
+The browser captures keyboard and mouse events and sends them to Flask over a WebSocket connection (for input) or REST (for settings and commands). Flask writes the input to the USB HID gadget devices, which the target computer sees as a physical keyboard and mouse.
+
+**Video path (target computer → browser)**
+
+```
+Target computer HDMI output → HDMI capture device → uStreamer → nginx → Browser
+```
+
+The target computer's video signal is captured by the HDMI capture device, encoded by uStreamer to MJPEG, and streamed over HTTP. nginx proxies the uStreamer endpoint to the browser, which renders the MJPEG stream directly.

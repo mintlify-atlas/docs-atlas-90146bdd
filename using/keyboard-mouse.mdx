@@ -1,0 +1,55 @@
+---
+title: "Control keyboard and mouse with TinyPilot"
+description: "TinyPilot forwards keyboard and mouse input from your browser to the target machine over USB, emulating a physical HID keyboard and mouse device."
+---
+
+TinyPilot emulates a USB HID keyboard and mouse on the target machine. When you interact with the TinyPilot web interface, your keystrokes and mouse movements are captured in the browser and forwarded over a WebSocket connection to the Raspberry Pi, which writes them directly to the USB HID interfaces. The target machine receives these events exactly as it would from a physical keyboard and mouse.
+
+## How keyboard forwarding works
+
+The browser captures keyboard events and sends them to TinyPilot over a WebSocket connection. The Pi translates each event into a USB HID report and writes it to the keyboard gadget interface.
+
+Two WebSocket events handle keyboard input:
+
+- **`keystroke`** — Sent when a key is pressed. Carries the key identifier and any active modifier keys (Shift, Ctrl, Alt, Meta). The server converts the JavaScript key code to an 8-byte HID report containing a modifier byte and a keycode byte, then writes it to the keyboard interface. After sending the keycode, the key is automatically released to prevent unintended key-repeat caused by network latency.
+- **`keyRelease`** — Sent when all keys should be released. Writes an all-zero HID report to the keyboard interface, clearing any held keys.
+
+### Supported keys
+
+TinyPilot supports standard alphanumeric keys, punctuation, function keys (F1–F12), navigation keys (arrows, Home, End, Page Up/Down), and modifier keys (Shift, Ctrl, Alt, Meta/Super). Special key combinations such as Ctrl+Alt+Del are forwarded to the target machine.
+
+<Note>
+  The browser must have focus for keyboard input to be captured. Click inside the TinyPilot video stream before typing to ensure focus is on the correct element.
+</Note>
+
+## How mouse forwarding works
+
+Mouse movements, clicks, and scroll events are captured in the browser and sent to the Pi as `mouse-event` WebSocket messages. The Pi converts each event into a 7-byte HID report and writes it to the mouse gadget interface.
+
+### Mouse event fields
+
+Each `mouse-event` message includes the following fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `buttons` | integer | Bitmask of pressed mouse buttons (follows [MouseEvent.buttons](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/buttons) convention) |
+| `relativeX` | float | Horizontal cursor position as a fraction of the video stream width (0.0–1.0) |
+| `relativeY` | float | Vertical cursor position as a fraction of the video stream height (0.0–1.0) |
+| `verticalWheelDelta` | integer | Vertical scroll: `-1` scrolls up, `0` no scroll, `1` scrolls down |
+| `horizontalWheelDelta` | integer | Horizontal scroll: `-1` scrolls left, `0` no scroll, `1` scrolls right |
+
+The relative coordinates are scaled to the HID logical maximum of 32767 before being written to the USB interface, giving the target machine an absolute cursor position within the stream area.
+
+## Tips for improving responsiveness
+
+<AccordionGroup>
+  <Accordion title="Use a wired network connection">
+    Wi-Fi introduces variable latency that can make keyboard and mouse input feel sluggish. Connect your Raspberry Pi to your network with an Ethernet cable for the most consistent response times.
+  </Accordion>
+  <Accordion title="Keep the browser tab active">
+    Some browsers throttle background tabs, which can delay WebSocket message delivery. Keep the TinyPilot tab in the foreground while using the device.
+  </Accordion>
+  <Accordion title="Avoid very long key presses">
+    TinyPilot automatically releases keys after each keystroke to prevent runaway key-repeat over high-latency connections. Genuinely long key presses (for example, holding a key to repeat a character) are not supported by design.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,147 @@
+---
+title: "Version and update endpoints — TinyPilot API"
+description: "Check the installed version, discover the latest available release, trigger an update, and poll update progress with the TinyPilot update endpoints."
+---
+
+The update endpoints let you check the current version and trigger software updates. Updates run asynchronously — you start the update with a `PUT` request, then poll the status with `GET` until the job reports `DONE`.
+
+---
+
+## GET /api/version
+
+Returns the version string of the currently installed TinyPilot software.
+
+**Auth:** OPERATOR
+
+<ResponseField name="version" type="string" required>
+  The installed version string in the format `MAJOR.MINOR.PATCH-COMMITS+HASH`, for example `"1.2.3-16+7a6c812"`.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/version \
+  --cookie "session=<your-session-cookie>"
+```
+
+```json
+{
+  "version": "1.2.3-16+7a6c812"
+}
+```
+
+---
+
+## GET /api/latestRelease
+
+Retrieves information about the latest available TinyPilot release from the update server.
+
+**Auth:** ADMIN
+
+<ResponseField name="version" type="string" required>
+  The version string of the latest available release.
+</ResponseField>
+
+<ResponseField name="kind" type="string" required>
+  The release kind, for example `"automatic"`. The meaning of this field is determined by the update server.
+</ResponseField>
+
+<ResponseField name="data" type="object | null" required>
+  Kind-specific metadata provided by the update server, or `null` for automatic releases.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/latestRelease \
+  --cookie "session=<your-session-cookie>"
+```
+
+```json
+{
+  "version": "1.4.0-0+abc1234",
+  "kind": "automatic",
+  "data": null
+}
+```
+
+---
+
+## PUT /api/update
+
+Starts an asynchronous update job that upgrades TinyPilot to the latest available version. If an update is already in progress, this endpoint still returns success without starting a second job.
+
+**Auth:** ADMIN
+
+<Note>
+  This endpoint returns immediately. The update runs in the background. Poll `GET /api/update` to track progress.
+</Note>
+
+```bash
+curl http://tinypilot/api/update \
+  --request PUT \
+  --cookie "session=<your-session-cookie>"
+```
+
+**Response:** Empty object `{}` on success.
+
+---
+
+## GET /api/update
+
+Returns the current status of the update job.
+
+**Auth:** ADMIN
+
+<ResponseField name="status" type="string" required>
+  The current job state. One of:
+  - `"NOT_RUNNING"` — no update has been started or the last update has finished.
+  - `"IN_PROGRESS"` — an update is currently running.
+  - `"DONE"` — the last update has completed (check `updateError` for the outcome).
+</ResponseField>
+
+<ResponseField name="updateError" type="string | null" required>
+  A description of the error that occurred during the update, or `null` if no error occurred.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/update \
+  --cookie "session=<your-session-cookie>"
+```
+
+```json
+{
+  "status": "NOT_RUNNING",
+  "updateError": null
+}
+```
+
+### Update workflow
+
+Use `PUT` to start the update, then poll `GET` until `status` changes to `"DONE"`.
+
+<Steps>
+  <Step title="Start the update">
+    ```bash
+    curl http://tinypilot/api/update \
+      --request PUT \
+      --cookie "session=<your-session-cookie>"
+    ```
+  </Step>
+  <Step title="Poll for status">
+    ```bash
+    curl http://tinypilot/api/update \
+      --cookie "session=<your-session-cookie>"
+    ```
+    Repeat until `status` is `"DONE"`.
+  </Step>
+  <Step title="Check for errors">
+    Inspect the `updateError` field. If it is `null`, the update succeeded. If it contains a message, the update failed.
+    ```json
+    {
+      "status": "DONE",
+      "updateError": null
+    }
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  A reasonable polling interval is 5–10 seconds. Updates typically take 1–5 minutes depending on network speed and the size of the release.
+</Tip>

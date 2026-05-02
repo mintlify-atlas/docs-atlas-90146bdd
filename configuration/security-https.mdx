@@ -1,0 +1,74 @@
+---
+title: "Enable HTTPS for secure connections"
+description: "Require HTTPS-only connections to TinyPilot to protect your session from eavesdropping, and understand how the session cookie Secure flag is managed."
+---
+
+TinyPilot can enforce HTTPS-only connections so that your session is never accessible over unencrypted HTTP. When this setting is enabled, TinyPilot checks that every incoming request arrived via HTTPS before allowing access. TLS termination itself is handled by the upstream proxy — TinyPilot inspects the connection protocol but does not manage TLS keys by default.
+
+## Enable HTTPS from the web UI
+
+<Steps>
+  <Step title="Open security settings">
+    Open the **System** menu and select **Security**.
+  </Step>
+  <Step title="Toggle HTTPS requirement">
+    Enable the **Require HTTPS** toggle to enforce HTTPS-only access, or disable it to allow HTTP connections.
+  </Step>
+  <Step title="Save the setting">
+    Click **Save**. The change takes effect immediately.
+  </Step>
+</Steps>
+
+<Warning>
+Do not disable the HTTPS requirement while connected to TinyPilot over HTTP. If you disable HTTPS enforcement while your current session is already on HTTP, subsequent requests may fail CSRF validation, which can lock you out of the interface. Always make this change from an HTTPS session.
+</Warning>
+
+## How HTTPS enforcement works
+
+When **Require HTTPS** is enabled:
+
+- TinyPilot checks that the client connected to the upstream proxy via HTTPS. It does not handle TLS itself.
+- The session cookie is issued with the `Secure` flag, so browsers only send it over HTTPS connections.
+- If you later disable HTTPS enforcement, TinyPilot re-issues the session cookie without the `Secure` flag during the same HTTPS request, so the browser can replace it cleanly before you switch to HTTP.
+
+<Note>
+TinyPilot does not generate or manage TLS certificates by default. If you want to provide your own TLS keys, set `tinypilot_manage_tls_keys: false` in `/home/tinypilot/settings.yml`. See [Customize TinyPilot with settings.yml](/configuration/user-settings-file) for details.
+</Note>
+
+## API reference
+
+### Get HTTPS requirement
+
+```bash
+GET /api/settings/requiresHttps
+```
+
+Returns whether HTTPS connections are currently required.
+
+```bash
+curl -X GET http://<tinypilot>/api/settings/requiresHttps
+```
+
+Example response:
+
+```json
+{
+  "requiresHttps": true
+}
+```
+
+### Set HTTPS requirement
+
+```bash
+PUT /api/settings/requiresHttps
+```
+
+Enables or disables the HTTPS requirement. Send a JSON body with the `requiresHttps` boolean field.
+
+```bash
+curl -X PUT http://<tinypilot>/api/settings/requiresHttps \
+  -H "Content-Type: application/json" \
+  -d '{"requiresHttps": true}'
+```
+
+Returns an empty response on success. The session cookie `Secure` flag is updated immediately as part of the same response.

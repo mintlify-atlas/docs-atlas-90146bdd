@@ -1,0 +1,124 @@
+---
+title: "How to contribute to TinyPilot"
+description: "Learn how to propose changes, write pull requests that get merged quickly, and follow TinyPilot's Web Components and code style conventions."
+---
+
+TinyPilot welcomes contributions from the community. The process is designed to be lightweight for small changes and more collaborative for larger ones, so that your effort has the best chance of being accepted before you invest significant time.
+
+## Proposing changes
+
+The right way to start depends on the scope of your change:
+
+- **Small changes** — Submit a pull request directly to show your proposal.
+- **Large changes** (over 100 lines of code or more than three hours of dev time) — [File an issue](https://github.com/tiny-pilot/tinypilot/issues/new/choose) first to discuss the approach. This prevents you from spending time on a change that has a low chance of being accepted.
+
+## Pull request best practices
+
+<AccordionGroup>
+  <Accordion title="Write a clear, one-line title">
+    The title should describe exactly what the PR does.
+
+    - **Good:** `Fix dropped keystrokes on Firefox`
+    - **Bad:** `Fix issue`
+  </Accordion>
+  <Accordion title="Mark drafts as drafts">
+    If your PR is not ready for review, mark it as a **draft** pull request. This signals to maintainers that feedback is not yet needed.
+  </Accordion>
+  <Accordion title="Rebase onto the latest master">
+    [Rebase your branch](https://www.atlassian.com/git/tutorials/rewriting-history/git-rebase) onto the latest `master` commit before requesting review. PRs with merge conflicts will not be reviewed.
+  </Accordion>
+  <Accordion title="Pass CI before requesting review">
+    Your PR must pass all build checks in CI before it will be considered for merge. A green checkmark appears next to the PR when checks pass. You are responsible for fixing any formatting errors or test failures.
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  PRs are reviewed within one business day. If you've been waiting longer, leave a comment on the PR to make sure it's on the maintainer's radar.
+</Note>
+
+## Code style
+
+TinyPilot's code style conventions are documented in the [style-guides repository](https://github.com/tiny-pilot/style-guides). Read those guides before submitting code changes.
+
+## Web Components conventions
+
+TinyPilot implements most UI components as standard JavaScript Web Components — no Angular, React, or jQuery. Because direct use of Web Components (outside a framework) is uncommon, TinyPilot has established its own conventions.
+
+### State management via attributes and CSS
+
+Components manage their visual state by writing to a `state` attribute on the root element. CSS rules keyed on that attribute control which parts of the component are visible.
+
+```javascript
+get _state() {
+  return this.getAttribute("state");
+}
+
+set _state(newValue) {
+  this.setAttribute("state", newValue);
+}
+```
+
+All valid state values are enumerated in the `_states` class property:
+
+```javascript
+_states = {
+  INITIALIZING: "initializing",
+  FETCH_FROM_URL: "fetch-from-url",
+  VIEW: "view",
+};
+```
+
+Prefer changing appearance through attributes and CSS rather than directly manipulating `.style` on child elements.
+
+### Preventing dialog close with `_statesWithoutDialogClose`
+
+States where the user should not be able to close a dialog (for example, while waiting for an operation to complete) are listed in a `_statesWithoutDialogClose` Set:
+
+```javascript
+_statesWithoutDialogClose = new Set([this._states.INITIALIZING]);
+```
+
+The state setter dispatches a `DialogCloseStateChangedEvent` so the enclosing overlay knows whether to show the close button.
+
+### Create element references in `connectedCallback()`
+
+Any elements the component's JavaScript needs to access should be assigned an `id` and stored in `this._elements` inside `connectedCallback()`:
+
+```javascript
+connectedCallback() {
+  this.attachShadow({ mode: "open" });
+  this.shadowRoot.appendChild(template.content.cloneNode(true));
+  this._elements = {
+    table: this.shadowRoot.getElementById("backing-files-table"),
+    tableBody: this.shadowRoot.getElementById("table-body"),
+  };
+}
+```
+
+### Underscore-prefix for private members
+
+Class members that are internal to the component (not called from outside) use an underscore prefix: `_upload()`, `this._port`. Public members (called by external code) have no prefix: `show()`.
+
+### Free functions where possible
+
+If a function does not reference any component member variables through `this`, move it outside the `HTMLElement` subclass as a free function. Free functions are easier to reason about because they have access to fewer state variables. If a function only needs one or two member values, consider making it a free function and passing those values as parameters.
+
+### CSS variables for parameterizable styles
+
+Web components use a shadow DOM that does not inherit most CSS from the parent document. When a component needs externally configurable styles, define CSS variables in the `:host` block:
+
+```css
+:host {
+  --offset-top: 1rem;
+}
+
+h2 {
+  margin-top: var(--offset-top);
+}
+```
+
+Consumers can then override these values via the `style` attribute:
+
+```html
+<my-component style="--offset-top: 3rem"></my-component>
+```

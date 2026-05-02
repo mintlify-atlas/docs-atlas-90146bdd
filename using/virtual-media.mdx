@@ -1,0 +1,45 @@
+---
+title: "Virtual media and storage in TinyPilot"
+description: "TinyPilot Pro supports mounting virtual disk images on the target machine, enabling remote OS installation, file transfer, and CD-ROM emulation."
+---
+
+Virtual media features allow you to mount disk images on the target machine over the network, without any physical storage devices. You can boot the target machine from an ISO image to install an operating system, transfer files using a virtual USB drive, or attach a virtual CD-ROM — all from your browser.
+
+<Note>
+  Virtual media features — including virtual disk drive, virtual USB storage, and CD-ROM mode — are available in **TinyPilot Pro** only. They are not included in the community edition.
+</Note>
+
+## What virtual media enables
+
+With TinyPilot Pro, you can:
+
+- **Boot from a virtual disk** — Mount an ISO or disk image and reboot the target machine into it, enabling remote OS installation and recovery without physical media.
+- **Transfer files via virtual USB drive** — Attach a virtual USB drive to the target machine and move files between your local system and the target over the network.
+- **Load images from a URL** — Point TinyPilot at a remote URL to download and mount a disk image directly, without first copying it to the Pi.
+- **Mount as CD-ROM** — Attach a disk image in CD-ROM mode, which some operating systems and installers require.
+- **Save files to virtual media** — Write files from the target machine back to the mounted virtual storage for retrieval on the host.
+
+## TinyPilot Pro features
+
+<CardGroup cols={2}>
+  <Card title="Boot from virtual disk" icon="hard-drive">
+    Mount an ISO or disk image and boot the target machine from it remotely. Ideal for OS installation and system recovery.
+  </Card>
+  <Card title="Load from URL" icon="link">
+    Download a disk image directly from a URL and mount it without transferring the file to your local machine first.
+  </Card>
+  <Card title="Mount as CD-ROM" icon="disc">
+    Attach a disk image in CD-ROM mode for compatibility with installers and operating systems that require optical media.
+  </Card>
+  <Card title="Save files to virtual media" icon="floppy-disk">
+    Write files from the target machine to the virtual storage device for retrieval on your local system.
+  </Card>
+</CardGroup>
+
+## Upgrading to TinyPilot Pro
+
+Virtual media is not available in the TinyPilot community edition. To access these features, upgrade to TinyPilot Pro.
+
+<Card title="Upgrade to TinyPilot Pro" icon="arrow-up-right" href="https://tinypilotkvm.com/products/tinypilot-pro">
+  TinyPilot Pro includes virtual media, user roles, Tailscale integration, and more. Visit tinypilotkvm.com to upgrade.
+</Card>

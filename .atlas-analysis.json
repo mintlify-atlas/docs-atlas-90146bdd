@@ -1,0 +1,128 @@
+{
+  "projectType": "saas",
+  "projectName": "TinyPilot",
+  "projectDescription": "A browser-based KVM-over-IP solution that turns a Raspberry Pi into a remote keyboard, video, and mouse controller for any target computer.",
+  "theme": "aspen",
+  "primaryColor": "#43f128",
+  "lightColor": "#06263c",
+  "darkColor": "#ebf2f3",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "hardware-requirements"
+            ]
+          },
+          {
+            "group": "Using TinyPilot",
+            "pages": [
+              "using/keyboard-mouse",
+              "using/video-streaming",
+              "using/paste-text",
+              "using/virtual-media"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/network",
+              "configuration/video-settings",
+              "configuration/security-https",
+              "configuration/user-settings-file"
+            ]
+          },
+          {
+            "group": "Administration",
+            "pages": [
+              "administration/user-management",
+              "administration/updates",
+              "administration/diagnostics-logs"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/architecture",
+              "development/dev-environment",
+              "development/contributing"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/system",
+              "api/users",
+              "api/network",
+              "api/video",
+              "api/input",
+              "api/updates"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Browser-based KVM — control any computer remotely through a web interface",
+    "Keyboard and mouse forwarding via USB HID gadget emulation",
+    "MJPEG and H264 video streaming with configurable quality and frame rate",
+    "Paste text from clipboard to target machine",
+    "User authentication with ADMIN and OPERATOR roles",
+    "Wi-Fi and network management from the web UI",
+    "System updates, shutdown, and restart from the dashboard",
+    "TLS/HTTPS support with configurable security settings",
+    "Debug log collection for troubleshooting",
+    "REST API and WebSocket interface for programmatic control"
+  ],
+  "publicApiSurface": [
+    "GET /api/status",
+    "POST /api/auth",
+    "POST /api/logout",
+    "GET /api/version",
+    "GET /api/latestRelease",
+    "PUT /api/update",
+    "GET /api/update",
+    "POST /api/shutdown",
+    "POST /api/restart",
+    "GET /api/hostname",
+    "PUT /api/hostname",
+    "GET /api/network/status",
+    "GET /api/network/settings/wifi",
+    "PUT /api/network/settings/wifi",
+    "DELETE /api/network/settings/wifi",
+    "GET /api/settings/video",
+    "PUT /api/settings/video",
+    "POST /api/settings/video/apply",
+    "GET /api/settings/requiresHttps",
+    "PUT /api/settings/requiresHttps",
+    "GET /api/users",
+    "POST /api/user",
+    "DELETE /api/user",
+    "DELETE /api/users",
+    "PUT /api/user/password",
+    "PUT /api/currentUser/password",
+    "GET /api/debugLogs",
+    "POST /api/paste",
+    "WebSocket keystroke event",
+    "WebSocket mouse-event event",
+    "WebSocket keyRelease event"
+  ]
+}

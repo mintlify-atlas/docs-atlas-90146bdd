@@ -1,0 +1,145 @@
+---
+title: "TinyPilot REST and WebSocket API overview"
+description: "The TinyPilot REST API and Socket.IO interface let you control your device programmatically via HTTP requests and real-time WebSocket events."
+---
+
+TinyPilot exposes a REST API at `/api/` for programmatic control of the device. You can check device health, manage users, configure networking and video settings, trigger updates, and send keyboard or mouse input — all over HTTP. Real-time input is delivered through a Socket.IO connection at the root path.
+
+## Base URL
+
+```
+http://<your-tinypilot-hostname>/api/
+```
+
+Replace `<your-tinypilot-hostname>` with the hostname or IP address of your TinyPilot device (for example, `tinypilot` or `192.168.1.42`).
+
+## Endpoints
+
+<Note>
+  Endpoints marked **ADMIN** require an authenticated session with the `ADMIN` role. Endpoints marked **OPERATOR** require at least the `OPERATOR` role. Endpoints with no badge are publicly accessible without authentication. See [Authentication](/api/authentication) for details.
+</Note>
+
+### Status and authentication
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `GET` | `/api/status` | Health check — returns an empty success response | None |
+| `POST` | `/api/auth` | Authenticate with username and password | None |
+| `GET` | `/api/auth` | Check whether the current session is valid | OPERATOR |
+| `POST` | `/api/logout` | Log out and clear the current session | None |
+
+### System
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `GET` | `/api/version` | Get the currently installed TinyPilot version | OPERATOR |
+| `GET` | `/api/latestRelease` | Get the latest available TinyPilot version | ADMIN |
+| `PUT` | `/api/update` | Trigger an asynchronous update to the latest version | ADMIN |
+| `GET` | `/api/update` | Check the status of the current update job | ADMIN |
+| `POST` | `/api/shutdown` | Shut down the device | ADMIN |
+| `POST` | `/api/restart` | Restart the device | ADMIN |
+| `GET` | `/api/debugLogs` | Retrieve debug logs as plain text | ADMIN |
+
+### Hostname and network
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `GET` | `/api/hostname` | Get the current hostname | ADMIN |
+| `PUT` | `/api/hostname` | Change the hostname | ADMIN |
+| `GET` | `/api/network/status` | Get the status of all network interfaces | ADMIN |
+| `GET` | `/api/network/settings/wifi` | Get the current Wi-Fi settings | ADMIN |
+| `PUT` | `/api/network/settings/wifi` | Enable Wi-Fi with the provided credentials | ADMIN |
+| `DELETE` | `/api/network/settings/wifi` | Disable Wi-Fi | ADMIN |
+
+### Video settings
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `GET` | `/api/settings/video` | Get the current video settings | ADMIN |
+| `PUT` | `/api/settings/video` | Save new video settings | ADMIN |
+| `POST` | `/api/settings/video/apply` | Apply saved video settings by restarting the video service | ADMIN |
+
+### HTTPS setting
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `GET` | `/api/settings/requiresHttps` | Get whether HTTPS is required | ADMIN |
+| `PUT` | `/api/settings/requiresHttps` | Update the HTTPS requirement setting | ADMIN |
+
+### User management
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `GET` | `/api/users` | List all users and the currently logged-in user | ADMIN |
+| `POST` | `/api/user` | Create a new user | ADMIN |
+| `DELETE` | `/api/user` | Delete a specific user | ADMIN |
+| `DELETE` | `/api/users` | Delete all users | ADMIN |
+| `PUT` | `/api/user/password` | Change any user's password (admin use) | ADMIN |
+| `PUT` | `/api/currentUser/password` | Change the current user's own password | OPERATOR |
+
+### Input
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `POST` | `/api/paste` | Send text to the target machine as keystrokes | OPERATOR |
+
+## WebSocket events
+
+TinyPilot uses [Socket.IO](https://socket.io/) for real-time input delivery. Connect to the Socket.IO server at the root path of your TinyPilot hostname.
+
+```
+http://<your-tinypilot-hostname>/
+```
+
+### Events
+
+| Event | Direction | Description |
+|-------|-----------|-------------|
+| `keystroke` | Client → Server | Send a key press to the target machine |
+| `keyRelease` | Client → Server | Release a key on the target machine |
+| `mouse-event` | Client → Server | Send a mouse movement or button event to the target machine |
+
+## Response format
+
+All REST API responses use `Content-Type: application/json`.
+
+### Success responses
+
+A successful response returns an HTTP `2xx` status code. The body contains the requested data as a flat JSON object. For endpoints with no data to return, the body is an empty object.
+
+```json
+{}
+```
+
+Example response from `GET /api/version`:
+
+```json
+{
+  "version": "1.2.3-16+7a6c812"
+}
+```
+
+### Error responses
+
+A failed request returns an HTTP `4xx` or `5xx` status code. The body always has the following structure:
+
+```json
+{
+  "message": "A human-readable description of the error.",
+  "code": "MACHINE_READABLE_ERROR_CODE"
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `message` | string | Human-readable error description |
+| `code` | string \| null | Machine-readable error code for errors handled by the client, or `null` if no specific code applies |
+
+Example error response from `POST /api/auth` with invalid credentials:
+
+```json
+{
+  "message": "Invalid username and password",
+  "code": null
+}
+```

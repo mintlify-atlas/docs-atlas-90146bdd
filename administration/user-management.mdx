@@ -1,0 +1,124 @@
+---
+title: "Manage users and access in TinyPilot"
+description: "Create and manage ADMIN and OPERATOR user accounts in TinyPilot to control who can use the device and who can change its settings and configuration."
+---
+
+TinyPilot supports two user roles with different permission levels. You can create multiple accounts to share access with your team, controlling exactly what each person can do on the device. When no user accounts exist, TinyPilot is accessible to anyone on the network without authentication.
+
+## Roles
+
+TinyPilot has two roles. The roles are hierarchical — a higher role satisfies all permissions of roles below it, but not vice versa:
+
+<CardGroup cols={2}>
+  <Card title="ADMIN" icon="shield">
+    Full access to and full control of the device. Admins can manage settings, create and delete user accounts, trigger updates, configure the network, and shut down or restart the device.
+  </Card>
+  <Card title="OPERATOR" icon="computer-mouse">
+    Can use the device to interact with the target machine — including keyboard, mouse, video, and paste — but cannot manage the device itself.
+  </Card>
+</CardGroup>
+
+The hierarchy works as follows:
+
+- ADMIN satisfies ADMIN
+- ADMIN satisfies OPERATOR
+- OPERATOR satisfies OPERATOR
+- OPERATOR does **not** satisfy ADMIN
+
+## Create a user
+
+### From the web UI
+
+Open the **Manage Users** dialog from the TinyPilot web dashboard to create, view, and remove accounts.
+
+### Via the API
+
+Send a `POST` request to `/api/user` with a JSON body containing `username`, `password`, and `role`.
+
+```bash
+curl -X POST http://tinypilot/api/user \
+  -H "Content-Type: application/json" \
+  -d '{"username": "alice", "password": "s3cur3pass", "role": "OPERATOR"}'
+```
+
+```json
+{
+  "username": "alice"
+}
+```
+
+<Note>
+  The first account created on the system must have the `ADMIN` role. Creating an operator account before any admin account exists will fail.
+</Note>
+
+## Change a password
+
+### Admin changing any user's password
+
+An admin can update the password for any account using `PUT /api/user/password`.
+
+```bash
+curl -X PUT http://tinypilot/api/user/password \
+  -H "Content-Type: application/json" \
+  -d '{"username": "alice", "password": "newpass123"}'
+```
+
+### User changing their own password
+
+Any authenticated user can change their own password using `PUT /api/currentUser/password`. The username is derived from the current session — this prevents privilege escalation.
+
+```bash
+curl -X PUT http://tinypilot/api/currentUser/password \
+  -H "Content-Type: application/json" \
+  -d '{"password": "mynewpass"}'
+```
+
+<Note>
+  Changing any user's credentials automatically restarts the video streaming service. All connected clients must re-authenticate. This ensures that revoked credentials take effect immediately.
+</Note>
+
+## Delete a user
+
+### Delete a single user
+
+Send a `DELETE` request to `/api/user` with the target `username`.
+
+```bash
+curl -X DELETE http://tinypilot/api/user \
+  -H "Content-Type: application/json" \
+  -d '{"username": "alice"}'
+```
+
+The API returns an error if you attempt to delete the last remaining admin while other users still exist on the system.
+
+### Delete all users
+
+Send a `DELETE` request to `/api/users` to remove all accounts and reset the device to the no-authentication state.
+
+```bash
+curl -X DELETE http://tinypilot/api/users
+```
+
+<Warning>
+  Deleting all users removes authentication entirely. Anyone on the network can access the device until a new admin account is created. Ensure at least one admin account exists at all times so you can continue to manage device settings.
+</Warning>
+
+## List users
+
+Retrieve all accounts and identify the currently logged-in user:
+
+```bash
+curl http://tinypilot/api/users
+```
+
+```json
+{
+  "users": [
+    {
+      "username": "alice",
+      "role": "ADMIN"
+    }
+  ],
+  "currentUsername": "alice"
+}
+```

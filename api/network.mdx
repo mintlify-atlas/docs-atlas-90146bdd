@@ -1,0 +1,136 @@
+---
+title: "Network settings endpoints — TinyPilot API"
+description: "Check network interface connection state and configure Wi-Fi credentials on your TinyPilot device using the network status and settings endpoints."
+---
+
+The network endpoints provide visibility into interfaces and allow Wi-Fi configuration. You can inspect connection state and IP addressing for every interface, retrieve current Wi-Fi credentials, enable Wi-Fi with new credentials, or disable the wireless connection entirely.
+
+---
+
+## GET /api/network/status
+
+Returns the current connection state of all network interfaces on the device.
+
+**Auth:** ADMIN
+
+<ResponseField name="interfaces" type="object[]" required>
+  Array of network interface objects, one per detected interface.
+  <Expandable title="interface object properties">
+    <ResponseField name="name" type="string" required>
+      The interface name, for example `"eth0"` or `"wlan0"`.
+    </ResponseField>
+    <ResponseField name="isConnected" type="boolean" required>
+      `true` if the interface has an active link.
+    </ResponseField>
+    <ResponseField name="ipAddress" type="string | null" required>
+      The IPv4 address assigned to the interface, for example `"192.168.2.41"`, or `null` if no address is assigned.
+    </ResponseField>
+    <ResponseField name="macAddress" type="string | null" required>
+      The MAC address of the interface, for example `"e4-5f-01-98-65-03"`, or `null` if unavailable.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/network/status \
+  --cookie "session=<your-session-cookie>"
+```
+
+```json
+{
+  "interfaces": [
+    {
+      "name": "eth0",
+      "isConnected": true,
+      "ipAddress": "192.168.2.41",
+      "macAddress": "e4-5f-01-98-65-03"
+    },
+    {
+      "name": "wlan0",
+      "isConnected": false,
+      "ipAddress": null,
+      "macAddress": null
+    }
+  ]
+}
+```
+
+---
+
+## GET /api/network/settings/wifi
+
+Returns the currently configured Wi-Fi settings, if any are saved on the device.
+
+**Auth:** ADMIN
+
+<ResponseField name="countryCode" type="string | null" required>
+  The ISO 3166-1 alpha-2 country code configured for the Wi-Fi radio, for example `"US"`, or `null` if Wi-Fi has not been configured.
+</ResponseField>
+
+<ResponseField name="ssid" type="string | null" required>
+  The SSID of the configured network, for example `"my-network"`, or `null` if Wi-Fi has not been configured.
+</ResponseField>
+
+```bash
+curl http://tinypilot/api/network/settings/wifi \
+  --cookie "session=<your-session-cookie>"
+```
+
+```json
+{
+  "countryCode": "US",
+  "ssid": "my-network"
+}
+```
+
+---
+
+## PUT /api/network/settings/wifi
+
+Enables a Wi-Fi connection using the provided credentials. If Wi-Fi is already configured, this replaces the existing configuration.
+
+**Auth:** ADMIN
+
+### Request body
+
+<ParamField body="countryCode" type="string" required>
+  The ISO 3166-1 alpha-2 country code for the Wi-Fi radio, for example `"US"`. This is required by wireless regulations.
+</ParamField>
+
+<ParamField body="ssid" type="string" required>
+  The SSID (network name) to connect to.
+</ParamField>
+
+<ParamField body="psk" type="string">
+  The network password (pre-shared key). Omit this field for open networks.
+</ParamField>
+
+```bash
+curl http://tinypilot/api/network/settings/wifi \
+  --request PUT \
+  --cookie "session=<your-session-cookie>" \
+  --header "Content-Type: application/json" \
+  --data '{"countryCode": "US", "ssid": "my-network", "psk": "sup3r-s3cr3t!"}'
+```
+
+**Response:** Empty object `{}` on success.
+
+---
+
+## DELETE /api/network/settings/wifi
+
+Disables Wi-Fi and removes the saved wireless configuration from the device.
+
+**Auth:** ADMIN
+
+<Warning>
+  If you are connected to TinyPilot over Wi-Fi, this request will disconnect your session. Make sure you have an alternative way to reach the device (for example, via Ethernet) before disabling Wi-Fi.
+</Warning>
+
+```bash
+curl http://tinypilot/api/network/settings/wifi \
+  --request DELETE \
+  --cookie "session=<your-session-cookie>"
+```
+
+**Response:** Empty object `{}` on success.

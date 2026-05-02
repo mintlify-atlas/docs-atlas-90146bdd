@@ -1,81 +1,88 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Get started: install and run TinyPilot on Raspberry Pi"
+description: "Install TinyPilot Community on a Raspberry Pi 4B, connect it to a target machine, and access the browser dashboard for the first time."
 ---
 
-## Get started in three steps
+This guide walks you through everything you need to get TinyPilot running: flashing your Raspberry Pi, running the install script, connecting the hardware, and opening the browser dashboard. The whole process takes about 15 minutes once you have the required hardware.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Flash Raspberry Pi OS">
+    TinyPilot requires **Raspberry Pi OS Bullseye (32-bit), Lite edition**. The Lite image has no desktop environment, which is correct — TinyPilot's UI runs in your browser, not on the Pi itself.
 
-### Step 1: Set up your local environment
+    1. Download [Raspberry Pi Imager](https://www.raspberrypi.com/software/) and open it.
+    2. Under **Operating System**, choose **Raspberry Pi OS (other)** → **Raspberry Pi OS Lite (32-bit)**.
+    3. Select your microSD card under **Storage**.
+    4. Click the gear icon to configure hostname, SSH, and Wi-Fi before writing.
+    5. Write the image to the card.
+  </Step>
+  <Step title="SSH into the Pi">
+    Insert the microSD card into your Raspberry Pi, connect it to your network via Ethernet, and power it on. Once it has booted (allow about 60 seconds), connect over SSH:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash
+    ssh pi@raspberrypi
+    ```
 
-### Step 2: Deploy your changes
+    Replace `raspberrypi` with whatever hostname you set in the imager. The default password is `raspberry` unless you changed it.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    <Tip>
+      If you can't reach the Pi by hostname, find its IP address from your router's DHCP table and connect with `ssh pi@<ip-address>` instead.
+    </Tip>
+  </Step>
+  <Step title="Run the install command">
+    From your SSH session, run the following command. It downloads and installs the latest TinyPilot Community release, then reboots the Pi:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    curl \
+      --silent \
+      --show-error \
+      https://raw.githubusercontent.com/tiny-pilot/tinypilot/master/get-tinypilot.sh | \
+        bash - && \
+      sudo reboot
+    ```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    The script installs TinyPilot's dependencies, configures nginx, sets up the USB gadget, and starts all required services. Installation typically takes 2–5 minutes.
+  </Step>
+  <Step title="Wait for the Pi to reboot">
+    After the install command triggers a reboot, your SSH session will disconnect. Wait about 60 seconds for the Pi to come back up before proceeding.
 
-### Step 3: Go live
+    You do not need to SSH back in — TinyPilot will be running automatically when the Pi finishes booting.
+  </Step>
+  <Step title="Connect the hardware">
+    With the Pi powered on and TinyPilot installed, connect it to the target machine:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    1. Plug the **HDMI capture dongle** into one of the Pi's USB-A ports.
+    2. Connect an **HDMI cable** from the target machine's video output to the capture dongle.
+    3. Connect a **USB-C to USB-A cable** from the Pi's USB-C port to a USB-A port on the target machine. This carries both power (from the target) and the keyboard/mouse HID signals.
 
-## Next steps
+    Power on the target machine if it is not already on.
+  </Step>
+  <Step title="Open TinyPilot in your browser">
+    On any device connected to the same network as the Pi, open a browser and navigate to:
 
-Now that you have your docs running, explore these key features:
+    ```
+    http://raspberrypi/
+    ```
 
-<CardGroup cols={2}>
+    You should see the TinyPilot dashboard with the target machine's screen visible. You can now control the target machine using your keyboard and mouse.
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    <Note>
+      The default hostname is `raspberrypi`. If you chose a different hostname when flashing the image, use that instead (for example, `http://tinypilot/`).
+    </Note>
+  </Step>
+</Steps>
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+## Troubleshooting
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+If the dashboard loads but the video feed is blank, check that the HDMI capture dongle is firmly connected and that the target machine is outputting video.
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+<Tip>
+  To retrieve diagnostic logs, click **Logs** at the bottom of the TinyPilot dashboard. If you cannot access the dashboard, SSH into the Pi and run:
 
-</CardGroup>
+  ```bash
+  sudo /opt/tinypilot-privileged/scripts/collect-debug-logs
+  ```
+</Tip>
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+<Info>
+  If your TinyPilot device uses a **TC358743 HDMI-to-CSI capture chip** (such as the TinyPilot Voyager series), video capture requires additional configuration steps beyond this guide. See the [TC358743 configuration instructions](https://github.com/tiny-pilot/tinypilot/wiki/Installation-Options#example-tc358743-hdmi-to-csi-capture-chip) in the TinyPilot wiki.
+</Info>

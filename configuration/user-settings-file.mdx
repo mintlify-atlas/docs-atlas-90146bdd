@@ -1,0 +1,100 @@
+---
+title: "Customize TinyPilot with settings.yml"
+description: "Use /home/tinypilot/settings.yml for advanced configuration of ports, TLS key management, video encoding, and WebRTC STUN settings."
+---
+
+TinyPilot supports a `settings.yml` file for advanced low-level configuration that is not exposed in the web interface. Settings in this file take precedence over TinyPilot's built-in defaults, and are preserved across updates. Most users will not need to edit this file — the web UI covers the most common configuration needs.
+
+## File location
+
+```
+/home/tinypilot/settings.yml
+```
+
+If the file does not exist, TinyPilot uses its built-in defaults for all settings.
+
+## Supported settings
+
+The following settings are officially supported and will continue to work in future releases.
+
+| Setting | Description | Default |
+|---|---|---|
+| `janus_stun_port` | Port for the WebRTC STUN server | none |
+| `janus_stun_server` | Hostname or IP address of the WebRTC STUN server | none |
+| `tinypilot_external_port` | External HTTP port TinyPilot is reachable on | `80` |
+| `tinypilot_external_tls_port` | External HTTPS port TinyPilot is reachable on | `443` |
+| `tinypilot_manage_tls_keys` | Whether TinyPilot manages TLS keys. Set to `false` to provide your own TLS keys. | `true` |
+| `ustreamer_edid` | EDID for the TC358743 HDMI capture chip | device default |
+| `ustreamer_h264_bitrate` | H.264 stream bitrate in Kb/s. Accepted range: 25 – 20000. | `5000` |
+| `ustreamer_quality` | MJPEG encoding quality from 1 (lowest) to 100 (best). | `80` |
+| `ustreamer_desired_fps` | Desired frames per second for MJPEG streaming. | `30` |
+
+## Example settings.yml
+
+```yaml
+# External ports
+tinypilot_external_port: 80
+tinypilot_external_tls_port: 443
+
+# Provide your own TLS keys instead of letting TinyPilot manage them
+tinypilot_manage_tls_keys: false
+
+# MJPEG video settings
+ustreamer_desired_fps: 24
+ustreamer_quality: 70
+
+# H.264 bitrate
+ustreamer_h264_bitrate: 3000
+
+# WebRTC STUN server for H.264 streaming across NAT
+janus_stun_server: stun.example.com
+janus_stun_port: 3478
+```
+
+## Deprecated settings
+
+The following settings are still accepted by TinyPilot but may be removed in a future release. Avoid relying on them in new configurations.
+
+<AccordionGroup>
+  <Accordion title="View deprecated settings">
+
+| Setting | Description |
+|---|---|
+| `ustreamer_drop_same_frames` | Number of identical consecutive frames to drop |
+| `ustreamer_encoder` | Encoding method, such as `m2m-image` |
+| `ustreamer_format` | Device input format, such as `uyvy` |
+| `ustreamer_resolution` | Stream resolution, such as `1280x720` |
+| `ustreamer_use_dv_timings` | Whether to use Digital Video (DV) timings |
+| `ustreamer_workers` | Number of worker threads to use |
+
+  </Accordion>
+</AccordionGroup>
+
+## Unsupported settings
+
+<Warning>
+The following settings are no longer configurable through `settings.yml`. Adding them to the file has no effect, and they will not be applied by TinyPilot.
+</Warning>
+
+- `tinypilot_debian_package_path`
+- `tinypilot_enable_debug_logging`
+- `tinypilot_install_janus`
+- `tinypilot_interface`
+- `tinypilot_keyboard_interface`
+- `tinypilot_mouse_interface`
+- `tinypilot_port`
+- `ustreamer_brightness`
+- `ustreamer_capture_device`
+- `ustreamer_compile_janus_plugin`
+- `ustreamer_debian_package_path`
+- `ustreamer_edids_dir`
+- `ustreamer_h264_sink`
+- `ustreamer_h264_sink_mode`
+- `ustreamer_h264_sink_rm`
+- `ustreamer_interface`
+- `ustreamer_persistent`
+- `ustreamer_port`
+- `ustreamer_repo`
+- `ustreamer_repo_version`
+- `ustreamer_tcp_nodelay`
+- `ustreamer_video_path`

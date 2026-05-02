@@ -1,0 +1,136 @@
+---
+title: "Input and paste endpoints — TinyPilot API"
+description: "Send text as keystrokes via the paste REST endpoint, and forward keyboard and mouse input in real time via Socket.IO WebSocket events."
+---
+
+TinyPilot accepts keyboard and mouse input via WebSocket and text paste via REST. For low-latency interactive control, use the Socket.IO events. For scripted text injection — typing a long command, pasting a password, or filling a form — use the paste endpoint.
+
+---
+
+## POST /api/paste
+
+Sends a string of text to the target machine as a sequence of keystrokes. The text is typed character by character using the HID keyboard interface.
+
+**Auth:** OPERATOR
+
+### Request body
+
+<ParamField body="text" type="string" required>
+  The text to send to the target machine, for example `"Hello, World!"`.
+</ParamField>
+
+<ParamField body="language" type="string" required>
+  An IETF language tag that identifies the keyboard layout used to map characters to key codes, for example `"en-US"`. The tag must match the keyboard layout active on the target machine.
+</ParamField>
+
+```bash
+curl http://tinypilot/api/paste \
+  --request POST \
+  --cookie "session=<your-session-cookie>" \
+  --header "Content-Type: application/json" \
+  --data '{"text": "Hello, World!", "language": "en-US"}'
+```
+
+**Response:** Empty object `{}` on success.
+
+---
+
+## WebSocket input events
+
+TinyPilot uses [Socket.IO](https://socket.io/) for real-time keyboard and mouse input. The server listens at the root path of your TinyPilot hostname.
+
+```
+http://<your-tinypilot-hostname>/
+```
+
+<Info>
+  All Socket.IO events require an authenticated session. Connect with a valid session cookie. If the session expires or becomes invalid, the server disconnects the socket automatically.
+</Info>
+
+### keystroke
+
+Sends a single key press to the target machine.
+
+**Payload fields:**
+
+<ParamField body="code" type="string" required>
+  The [KeyboardEvent.code](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code) value identifying the physical key, for example `"KeyA"` or `"Enter"`.
+</ParamField>
+
+<ParamField body="key" type="string">
+  The [KeyboardEvent.key](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key) value, for example `"a"` or `"Enter"`. Used for debugging only; does not affect HID output.
+</ParamField>
+
+<ParamField body="ctrlLeft" type="boolean" default="false">
+  Whether the left Ctrl key is held.
+</ParamField>
+
+<ParamField body="ctrlRight" type="boolean" default="false">
+  Whether the right Ctrl key is held.
+</ParamField>
+
+<ParamField body="shiftLeft" type="boolean" default="false">
+  Whether the left Shift key is held.
+</ParamField>
+
+<ParamField body="shiftRight" type="boolean" default="false">
+  Whether the right Shift key is held.
+</ParamField>
+
+<ParamField body="altLeft" type="boolean" default="false">
+  Whether the left Alt key is held.
+</ParamField>
+
+<ParamField body="altRight" type="boolean" default="false">
+  Whether the right Alt key is held.
+</ParamField>
+
+<ParamField body="metaLeft" type="boolean" default="false">
+  Whether the left Meta (Windows/Command) key is held.
+</ParamField>
+
+<ParamField body="metaRight" type="boolean" default="false">
+  Whether the right Meta key is held.
+</ParamField>
+
+**Response:** `{"success": true}` on success, `{"success": false}` if the key code is unrecognized or the HID write fails.
+
+---
+
+### mouse-event
+
+Sends a mouse movement or button event to the target machine. All fields are required.
+
+**Payload fields:**
+
+<ParamField body="buttons" type="number" required>
+  A bitmask of mouse buttons currently pressed, following the [MouseEvent.buttons](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/buttons) convention. `0` means no buttons are pressed. Supports up to 5 buttons.
+</ParamField>
+
+<ParamField body="relativeX" type="number" required>
+  The cursor's horizontal position as a fraction of the screen width, from `0.0` (left edge) to `1.0` (right edge).
+</ParamField>
+
+<ParamField body="relativeY" type="number" required>
+  The cursor's vertical position as a fraction of the screen height, from `0.0` (top edge) to `1.0` (bottom edge).
+</ParamField>
+
+<ParamField body="verticalWheelDelta" type="number" required>
+  Vertical scroll direction: `-1` scrolls up, `0` is no scroll, `1` scrolls down.
+</ParamField>
+
+<ParamField body="horizontalWheelDelta" type="number" required>
+  Horizontal scroll direction: `-1` scrolls left, `0` is no scroll, `1` scrolls right.
+</ParamField>
+
+**Response:** `{"success": true}` on success, `{"success": false}` if the payload is invalid or the HID write fails.
+
+---
+
+### keyRelease
+
+Releases all keys currently held on the target machine. Send this event when a key-down state needs to be explicitly cleared — for example, after an interrupted keystroke sequence.
+
+**Payload:** None.
+
+**Response:** No return value.

@@ -1,0 +1,140 @@
+---
+title: "Authenticate with the TinyPilot API"
+description: "TinyPilot uses session-based authentication with signed cookies. Learn how to log in, pass session cookies, check auth status, and understand role access."
+---
+
+TinyPilot uses session-based authentication with cookies. When you log in, the server sets a cryptographically signed session cookie that your HTTP client must include in subsequent requests. Sessions persist across browser restarts and remain valid until you log out or the account's credentials change.
+
+<Note>
+  When no users are configured on the device, authentication is not required. Every request is treated as if it were made by an admin user. As soon as you create the first user account, authentication is enforced for all protected endpoints.
+</Note>
+
+## Getting a session
+
+Send a `POST` request to `/api/auth` with a JSON body containing `username` and `password`.
+
+```bash
+curl -c cookies.txt -X POST http://tinypilot/api/auth \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "yourpassword"}'
+```
+
+On success, the server returns HTTP `200` and sets a `Set-Cookie` header with your session cookie. Save this cookie and include it with all subsequent requests.
+
+On failure, the server returns HTTP `401`:
+
+```json
+{
+  "message": "Invalid username and password",
+  "code": null
+}
+```
+
+### Request body
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `username` | string | Yes | The account username |
+| `password` | string | Yes | The account password |
+
+## Using the session cookie
+
+Include the session cookie in every authenticated request. With `curl`, use the `-b` flag to load a saved cookie file:
+
+```bash
+curl -b cookies.txt http://tinypilot/api/version
+```
+
+With a custom `Cookie` header:
+
+```bash
+curl -H "Cookie: session=<your-session-value>" http://tinypilot/api/version
+```
+
+## Checking authentication status
+
+To verify whether your current session is valid, call `GET /api/auth`. This endpoint returns `200` if the session is authenticated and `401` if it is not.
+
+```bash
+curl -b cookies.txt http://tinypilot/api/auth
+```
+
+A valid session returns:
+
+```json
+{}
+```
+
+An invalid or missing session returns HTTP `401`:
+
+```json
+{
+  "message": "Not authorized",
+  "code": null
+}
+```
+
+## Logging out
+
+Send a `POST` request to `/api/logout` to clear the session. No authentication is required to call this endpoint.
+
+```bash
+curl -b cookies.txt -c cookies.txt -X POST http://tinypilot/api/logout
+```
+
+The server clears the session cookie from the client. Subsequent requests using the old cookie will be rejected.
+
+## Roles
+
+TinyPilot has two roles. When a user is authenticated, every endpoint checks whether their role meets the minimum required level.
+
+<CardGroup cols={2}>
+  <Card title="ADMIN" icon="shield">
+    Full access to all endpoints — device management, user management, network settings, video settings, updates, shutdown, and restart.
+  </Card>
+  <Card title="OPERATOR" icon="user">
+    Access to device interaction endpoints only: check auth status, get version, change own password, and paste text to the target machine.
+  </Card>
+</CardGroup>
+
+### Role access summary
+
+| Endpoint group | ADMIN | OPERATOR | No auth |
+|----------------|-------|----------|---------|
+| `GET /api/status` | Yes | Yes | Yes |
+| `POST /api/auth` | Yes | Yes | Yes |
+| `POST /api/logout` | Yes | Yes | Yes |
+| `GET /api/auth` | Yes | Yes | No |
+| `GET /api/version` | Yes | Yes | No |
+| `PUT /api/currentUser/password` | Yes | Yes | No |
+| `POST /api/paste` | Yes | Yes | No |
+| All other endpoints | Yes | No | No |
+
+<Warning>
+  The `OPERATOR` role cannot access device management endpoints such as user management, network settings, video settings, hostname, updates, shutdown, or restart. Use the `ADMIN` role for administrative tasks.
+</Warning>
+
+## Full login example
+
+The following example logs in, retrieves the current TinyPilot version, and then logs out:
+
+```bash
+# Step 1: Log in and save the session cookie
+curl -c cookies.txt -X POST http://tinypilot/api/auth \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "yourpassword"}'
+
+# Step 2: Make an authenticated request
+curl -b cookies.txt http://tinypilot/api/version
+
+# Step 3: Log out
+curl -b cookies.txt -c cookies.txt -X POST http://tinypilot/api/logout
+```
+
+Expected output from step 2:
+
+```json
+{
+  "version": "1.2.3-16+7a6c812"
+}
+```
